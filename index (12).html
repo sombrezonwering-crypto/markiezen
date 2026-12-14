@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Markiezen – inmeet- en offerte-app</title>
+<style>
+html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#eef2f5;color:#1c1c1e}
+#app{max-width:1280px;margin:0 auto;padding:14px;box-sizing:border-box}
+h1{font-size:20px;margin:6px 0 2px}
+.sub{color:#666;font-size:13px;margin-bottom:8px}
+.step{background:#2c3e50;color:#fff;padding:11px 14px;border-radius:8px;margin:22px 0 12px;font-size:15px;font-weight:bold;text-transform:uppercase}
+.step.klant{background:#34c759}
+.card{background:#fff;border:1px solid #d1d1d6;border-radius:10px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:15px;color:#2c3e50;border-bottom:2px solid #f39200;padding-bottom:6px}
+.card.calc{border:2px solid #8e44ad;background:#fdf5ff}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.col>.kop{font-weight:bold;color:#8e44ad;border-bottom:2px solid #f39200;padding-bottom:3px;margin-bottom:8px}
+.grid{display:flex;flex-wrap:wrap;gap:10px}
+.fg{flex:1 1 200px;min-width:150px;margin-bottom:8px}
+.fg.w2{flex:2 1 320px}.fg.full{flex:1 1 100%}
+label{display:block;font-size:12px;font-weight:600;color:#444;margin-bottom:3px}
+input,select,textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:6px;font-size:15px;background:#fff}
+input[readonly]{background:#f2f2f2}
+input[type=checkbox]{width:auto;margin-right:6px;transform:scale(1.2)}
+.chk{display:flex;align-items:center;font-size:14px;padding:4px 0;font-weight:normal}
+.chk span.pr{margin-left:auto;color:#888;font-size:12px;padding-left:8px;white-space:nowrap}
+.btn{background:#005a9c;color:#fff;border:0;border-radius:8px;padding:12px 16px;font-size:15px;font-weight:bold;cursor:pointer}
+.btn.g{background:#34c759}.btn.o{background:#f39200}.btn.p{background:#8e44ad}.btn.r{background:#e74c3c;padding:7px 10px;font-size:13px}.btn.s{padding:7px 10px;font-size:13px}
+.err{background:#fdecea;border:1px solid #e74c3c;color:#a93226;padding:9px;border-radius:6px;margin:8px 0;font-size:14px}
+.warn{background:#fff3cd;border:1px solid #f39200;color:#7a4b00;padding:8px;border-radius:6px;margin:6px 0;font-size:13px}
+.note{background:#eaf3fb;border:1px solid #9cc3e6;color:#1b4b72;padding:8px;border-radius:6px;margin:6px 0;font-size:13px}
+.prev{background:#f0f7ff;border:2px solid #005a9c;border-radius:8px;padding:10px;font-size:14px;white-space:pre-wrap;margin-top:10px}
+.calcbox{background:#fff;border:1px dashed #8e44ad;border-radius:8px;padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55}
+.calcbox b.big{font-size:17px;color:#8e44ad;font-family:inherit}
+.cart-item{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:1px solid #ddd;border-radius:8px;padding:10px;margin-bottom:8px;background:#fff;font-size:14px}
+.cart-item .info{flex:1;white-space:pre-wrap}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;font-size:15px}
+.row.tot{font-weight:bold;font-size:18px;border-bottom:0;border-top:2px solid #2c3e50;margin-top:6px}
+.hide{display:none!important}
+.thumbs img{height:60px;margin:3px;border-radius:4px;border:1px solid #ccc}
+#herstel{background:#fff3cd;border:2px solid #f39200;padding:10px;border-radius:8px;margin:8px 0}
+.spraak{border:1px dashed #8e44ad;background:#fdf5ff;border-radius:8px;padding:10px;margin-top:10px}
+table.los{width:100%;border-collapse:collapse;font-size:13px}table.los td{padding:3px 4px;border-bottom:1px solid #eee}table.los input{padding:4px;width:70px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>Markiezen – inmeet- en offerte-app</h1>
+<div class="sub">Markiezen Nederland · prijslijst 2026 (lijstprijs = verkoopprijs excl. btw; montage komt erbij) · intern gebruik</div>
+<div id="herstel" class="hide"><b>Er staat een niet-verzonden offerte klaar.</b> <button class="btn s g" onclick="herstel(true)">Herstellen</button> <button class="btn s r" onclick="herstel(false)">Verwijderen</button></div>
+
+<div class="step klant">Stap 1: Klantgegevens</div>
+<div class="card"><div class="grid">
+ <div class="fg w2"><label>Naam klant *</label><input id="klant_naam" autocomplete="off"></div>
+ <div class="fg"><label>E-mail *</label><input id="email" type="email"></div>
+ <div class="fg"><label>Telefoon</label><input id="telefoon" type="tel"></div>
+ <div class="fg"><label>Postcode</label><input id="pc" placeholder="1234AB" oninput="zoekAdres()"></div>
+ <div class="fg"><label>Huisnummer (+toev.)</label><input id="hn" oninput="zoekAdres()"></div>
+ <div class="fg w2"><label>Straat</label><input id="str"></div>
+ <div class="fg"><label>Plaats</label><input id="plaats"></div>
+ <div class="fg full" id="adres_msg"></div>
+</div></div>
+
+<div class="step">Stap 2: Markies configurator (in de volgorde van het klantgesprek)</div>
+<div id="toast" class="hide" style="position:sticky;top:0;z-index:50;background:#34c759;color:#fff;padding:12px;border-radius:8px;font-weight:bold;margin-bottom:10px"></div>
+<div id="cfg">
+
+<!-- ===== 1. LOCATIE & SYSTEEM (+ aandrijving) ===== -->
+<div class="card">
+ <h3>1️⃣ Locatie &amp; Systeem</h3>
+ <div class="cols">
+  <div class="col"><div class="kop">📍 Locatie</div>
+   <div class="fg"><label>Locatie / ruimte (komt op offerte) *</label><input id="locatie" list="kamers" placeholder="Bijv. Terras achter"><datalist id="kamers"><option>Terras achter</option><option>Terras voor</option><option>Woonkamer</option><option>Keuken</option><option>Serre</option><option>Balkon</option><option>Voorgevel</option><option>Achtergevel</option><option>Winkelpui</option></datalist></div>
+   <div class="fg"><label>Extra aanduiding (bijv. raam links, verdieping)</label><input id="locatie_extra" oninput="refresh()"></div>
+  </div>
+  <div class="col"><div class="kop">🪟 Systeem</div>
+   <div class="fg"><label>Type / model</label><select id="model" onchange="refresh()"></select></div>
+   <div class="fg" data-show="pet"><label>Frame / kapmateriaal (petmodel)</label><select id="pet_mat" onchange="refresh()"><option>Hardhout</option><option>Aluminium</option></select></div>
+   <div class="fg" data-show="special"><label>Soort special</label><select id="special_type" onchange="refresh()"><option value="m12">Model 1 of 2 (tabelprijs)</option><option value="m34">Model 3 of 4 (+10%)</option><option value="getoogd">Getoogd petmodel (+15%)</option></select></div>
+   <div class="fg" data-show="bekleden"><label>Soort frame</label><select id="bk_type" onchange="refresh()"><option value="std">Standaard model</option><option value="pet">Petmodel (+15%)</option><option value="klap">Klapmodel (+30%)</option><option value="rond">Rond model (+30%)</option></select></div>
+   <div class="fg" data-show="bekleden"><label>Seizoen (tarief)</label><select id="bk_seizoen" onchange="refresh()"><option value="auto">Automatisch op datum</option><option value="zomer">Zomertarief (maart t/m oktober)</option><option value="winter">Wintertarief (november t/m februari)</option></select></div>
+  </div>
+  <div class="col"><div class="kop">🔌 Aandrijving</div>
+   <div class="fg" data-show="markies"><label>Bediening</label><select id="mn_motor" onchange="motorGewijzigd()"></select></div>
+   <div class="fg" data-show="markies"><label>Bediening / motor aan (van buitenaf gezien)</label><select id="motorzijde" onchange="refresh()"><option>Rechts</option><option>Links</option></select></div>
+   <div class="fg" data-show="markies"><label>Afstandsbediening / zender</label><select id="zender" onchange="refresh()"></select></div>
+   <div class="fg" data-show="solar"><label>Positie zonnepaneel in de bovenkap (van buitenaf gezien)</label><select id="solar_pos" onchange="refresh()"><option>Nog te bepalen</option><option>Links</option><option>Midden</option><option>Rechts</option></select></div>
+   <div class="fg" data-show="elektrisch"><label class="chk"><input type="checkbox" id="hirschman" onchange="refresh()"> Hirschmanstekker <span class="pr">€ 30,00</span></label>
+    <label class="chk"><input type="checkbox" id="kabel10" onchange="refresh()"> 10 meter kabel <span class="pr">€ 35,00</span></label></div>
+   <div class="fg" data-show="markies"><label class="chk"><input type="checkbox" id="spots" onchange="refresh()"> Verlichting: dimbare spots + Somfy-besturing <span class="pr">€ 700 (3 spots)</span></label>
+    <div id="spots_n_w" class="hide"><label>Aantal spots (€ 80 per extra spot boven 3; excl. handzender)</label><input id="spots_n" type="number" min="3" value="3" oninput="refresh()"></div></div>
+  </div>
+ </div>
+</div>
+
+<!-- ===== 2. MAATVOERING ===== -->
+<div class="card calc">
+ <h3>📐 2️⃣ Maatvoering <span id="mv_kop" style="font-size:12px;color:#666;font-weight:normal"></span></h3>
+ <div class="cols">
+  <div class="col"><div class="kop">Maten</div>
+   <div class="fg"><label>Plaatsing</label><select id="plaatsing" onchange="plaatsingGewijzigd()"><option value="muur">Op de muur (framebreedte = raambreedte + verschil)</option><option value="dag">In de dag (framebreedte = opening − verschil)</option><option value="vrij">Vrije framemaat invullen</option></select></div>
+   <div class="fg" id="g_opening"><label id="l_opening">Breedte tussen de muren / van het raam (mm)</label><input id="opening_b" type="number" step="1" min="1" oninput="refresh()"></div>
+   <div class="fg" id="g_verschil"><label id="l_verschil">Frame breder dan het raam, totaal (mm) – standaard 200, aanpasbaar (bijv. 170 bij regenpijp / luchtrooster)</label><input id="verschil_mm" type="number" step="1" value="200" oninput="refresh()"></div>
+   <div class="fg"><label>Framebreedte (mm) <span id="l_frame_hint" style="font-weight:normal;color:#666"></span></label><input id="breedte" type="number" step="1" min="1" readonly oninput="refresh()"></div>
+   <div class="fg" data-show="markies"><label>Hoogte van het raam (mm) – alleen voor het uitval-advies</label><input id="raam_h" type="number" min="1" oninput="refresh()"></div>
+   <div class="fg"><label>Uitval (mm)</label><select id="uitval" onchange="refresh()"></select></div>
+   <div class="fg hide" id="g_uitval_vrij"><label>Tussenliggende uitval (mm) – hout: toeslag € 50</label><input id="uitval_vrij" type="number" min="600" max="2000" oninput="refresh()"></div>
+   <div id="advies" class="note hide"></div>
+   <div data-show="petklap">
+    <div class="note">Pet- en klapmodellen zijn altijd maatwerk: vul de hoogtematen in (zie meetadvies in de prijslijst).</div>
+    <div class="fg"><label>a. Montagehoogte zonder kap (mm)</label><input id="ph_a" type="number" oninput="refresh()"></div>
+    <div class="fg"><label>c. Werkhoogte (mm)</label><input id="ph_c" type="number" oninput="refresh()"></div>
+    <div class="fg"><label>d. Doorloophoogte (mm)</label><input id="ph_d" type="number" oninput="refresh()"></div>
+    <div class="fg"><label>e. Lengte achterpoot (mm, i.o.m. leverancier)</label><input id="ph_e" type="number" oninput="refresh()"></div>
+   </div>
+  </div>
+  <div class="col" data-show="markies"><div class="kop">Kappen &amp; frame</div>
+   <div class="fg"><label>Bovenkap (omkapping)</label><select id="bovenkap" onchange="refresh()"></select></div>
+   <div class="fg" data-show="bk35"><label class="chk"><input type="checkbox" id="bk45" onchange="refresh()"> Bovenkap 450 mm diep (+30% t.o.v. 350 mm)</label></div>
+   <div class="fg"><label>Zijkappen (per set)</label><select id="zijkap" onchange="refresh()"></select></div>
+   <div class="fg" data-show="zk32"><label class="chk"><input type="checkbox" id="zk42" onchange="refresh()"> Zijkap 420 mm diep (+30% t.o.v. 320 mm)</label></div>
+   <div class="fg" data-show="hout"><label class="chk"><input type="checkbox" id="zink" onchange="refresh()"> Zink om de bovenkap <span class="pr" id="zink_pr"></span></label></div>
+   <div class="fg" data-show="special"><label class="chk"><input type="checkbox" id="special_kap" onchange="refresh()"> Bijpassende aluminium kap (€ 150 per omtrekmeter)</label></div>
+   <div class="fg"><label>Uitvullen: aantal poten (€ 25 per poot)</label><input id="uitvul_poten" type="number" min="0" placeholder="0" oninput="refresh()"></div>
+   <div class="kop" style="margin-top:10px">Frame-opties</div>
+   <div id="mn_opts"></div>
+  </div>
+  <div class="col" data-show="bekleden"><div class="kop">Bekleden – opties</div>
+   <label class="chk"><input type="checkbox" id="bk_afwerkband" onchange="refresh()"> Afwerkband stoffen band + nagels <span class="pr">€ 45,00</span></label>
+   <label class="chk"><input type="checkbox" id="bk_koord" onchange="refresh()"> Koord onderlangs + slijtstrook <span class="pr">€ 40,00</span></label>
+   <label class="chk"><input type="checkbox" id="bk_latten" onchange="refresh()"> Nieuwe latten RAL 9001/9010 <span class="pr">€ 30,00 /omtrekmeter</span></label>
+   <div class="fg" style="margin-top:8px"><label>Herstelwerk (kies het tarief: zie prijslijst blz. 34)</label>
+    <select id="bk_tarief" onchange="refresh()"><option value="1">Tarief 1 (bovenste regel prijslijst)</option><option value="2">Tarief 2 (onderste regel prijslijst)</option></select></div>
+   <label class="chk"><input type="checkbox" id="bk_ontkleden" onchange="refresh()"> Ontkleden en schoonmaken <span class="pr" id="pr_ontkleden"></span></label>
+   <label class="chk"><input type="checkbox" id="bk_schilderen" onchange="refresh()"> Schuren en schilderen RAL 9001/9010 <span class="pr" id="pr_schilderen"></span></label>
+   <label class="chk"><input type="checkbox" id="bk_pees" onchange="refresh()"> Pees vernieuwen <span class="pr" id="pr_pees"></span></label>
+   <div class="note">Let op: bij houtrot op de hoeken/scharnieren of uitgedroogd pees kan een nieuwe markies voordeliger zijn. Bekleders altijd aanmelden met het bestelformulier; zelf ontkleed moet schoon zijn (anders 50% van de ontkleedkosten).</div>
+  </div>
+  <div class="col"><div class="kop">Berekening (bestelmaten)</div>
+   <div id="calcbox" class="calcbox">Vul de maten in…</div>
+  </div>
+ </div>
+</div>
+
+<!-- ===== 3. INMETING ===== -->
+<div class="card">
+ <h3>📋 3️⃣ Inmeting bij de klant <span style="font-size:12px;color:#666;font-weight:normal">(komt alleen op de werkbon, niet op de offerte)</span></h3>
+ <div class="cols">
+  <div class="col">
+   <div class="fg"><label>Ondergrond / gevel</label><select id="ondergrond" onchange="refresh()"><option value="-">Niet ingevuld</option><option>Beton</option><option>Baksteen / metselwerk</option><option>Spouwmuur</option><option>Houtskeletbouw</option><option>Gevelisolatie / stucwerk</option><option>Hout / kozijn</option><option>Anders (zie opmerking)</option></select></div>
+   <div class="fg"><label>Montagehoogte vanaf de grond (mm)</label><input id="im_hoogte" type="number" oninput="refresh()"></div>
+   <div class="fg"><label>Beugeltype (losse onderdelen)</label><select id="im_beugel" onchange="refresh()"><option value="auto">Automatisch op basis van de kap</option><option>Ophangbeugel klein (hanglus) 100 mm</option><option>Ophangbeugel groot houten bovenkap 120 mm</option><option>Ophangbeugel groot elektro houten bovenkap 160 mm</option><option>Ophangbeugel aluminium bovenkap 18/19 cm</option><option>Hoekbeugel houten zijkap 100 x 50</option></select></div>
+   <div id="beugel_advies" class="note hide"></div>
+  </div>
+  <div class="col">
+   <div class="kop">Obstakels / aandachtspunten</div>
+   <label class="chk"><input type="checkbox" id="im_regenpijp" onchange="refresh()"> Regenpijp / dakgoot in de weg</label>
+   <label class="chk"><input type="checkbox" id="im_lamp" onchange="refresh()"> Lamp / armatuur / kabels op de gevel</label>
+   <label class="chk"><input type="checkbox" id="im_draairaam" onchange="refresh()"> Draairaam of deur draait onder het doek door</label>
+   <label class="chk"><input type="checkbox" id="im_dakrand" onchange="refresh()"> Overstek / dakrand / balkon boven de markies</label>
+   <label class="chk"><input type="checkbox" id="im_erker" onchange="refresh()"> Erker, uitbouw of gevelversiering</label>
+   <label class="chk"><input type="checkbox" id="im_zijmuur" onchange="refresh()"> Zijmuur of hoek vlak naast de markies</label>
+  </div>
+  <div class="col">
+   <div class="fg"><label>Stroompunt aanwezig?</label><select id="im_stroom" onchange="refresh()"><option value="-">Niet van toepassing / handbediend</option><option>Ja</option><option>Nee, moet worden aangelegd</option></select></div>
+   <div class="fg"><label>Waar zit het stroompunt / hoe loopt de kabel?</label><input id="im_stroom_waar" oninput="refresh()"></div>
+   <div class="fg"><label>Steiger / ladder / hoogwerker nodig?</label><select id="im_toegang" onchange="refresh()"><option value="-">Niet ingevuld</option><option>Ladder volstaat</option><option>Steiger nodig</option><option>Hoogwerker nodig</option></select></div>
+   <div class="fg"><label>Opmerking inmeting</label><textarea id="im_opm" rows="2" oninput="refresh()"></textarea></div>
+  </div>
+ </div>
+</div>
+
+<!-- ===== 4. KLEUR & DOEK ===== -->
+<div class="card">
+ <h3>🎨 4️⃣ Kleur &amp; doek <span style="font-size:12px;color:#666;font-weight:normal">(mag op "Nog te bepalen" blijven en aan het eind van het gesprek worden ingevuld)</span></h3>
+ <div class="cols">
+  <div class="col" data-show="markies">
+   <div class="fg"><label>Kleur frame en kappen</label><select id="kleur" onchange="refresh()"></select></div>
+   <div class="fg hide" id="g_ral"><label>Welke RAL-kleur?</label><input id="kleur_ral" placeholder="bijv. RAL 7035" oninput="refresh()"></div>
+   <div class="fg"><label>Volant</label><select id="volant" onchange="refresh()"><option>Schulp</option><option>Recht</option><option>Recht met inkam</option></select></div>
+   <div class="fg"><label class="chk"><input type="checkbox" id="volant_afw" onchange="refresh()"> Afwijkend volantmodel of -hoogte (standaard 150 mm) <span class="pr">+5%</span></label></div>
+  </div>
+  <div class="col">
+   <div class="fg"><label>Doekcollectie</label><select id="doek" onchange="refresh()"></select></div>
+   <div class="fg"><label>Doek: dessin / kleurnummer</label><input id="doekkleur" placeholder="bijv. Dickson 8101" oninput="refresh()"></div>
+   <div class="fg"><label>Kleur PVC-bies / afwerking</label><input id="biesk" placeholder="standaard: bijpassend" oninput="refresh()"></div>
+   <div class="fg" data-show="bekleden"><label>Kleur latten (bij nieuwe latten)</label><input id="latkleur" placeholder="RAL 9001 of 9010" oninput="refresh()"></div>
+   <div class="fg" data-show="bekleden"><label>Andere RAL (+ € 150 per order)</label><select id="bk_ral" onchange="refresh()"><option value="nee">Nee</option><option value="ja">Ja, andere RAL</option></select></div>
+  </div>
+ </div>
+</div>
+
+<!-- ===== 5. AFWERKING & LOSSE ONDERDELEN ===== -->
+<div class="card">
+ <h3>✨ 5️⃣ Afwerking &amp; losse onderdelen</h3>
+ <div class="grid">
+  <div class="fg" data-show="markies">
+   <label class="chk"><input type="checkbox" id="rvs_kikker" onchange="refresh()"> RVS koordkikker (i.p.v. aluminium) <span class="pr">€ 5,00</span></label>
+   <label class="chk" data-show="hout"><input type="checkbox" id="vingerscharnier" onchange="refresh()"> Vingerscharnier <span class="pr">€ 30,00</span></label>
+  </div>
+ </div>
+ <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">Losse onderdelen toevoegen (voor eigen voorraad of bestel-regels)</summary>
+  <table class="los" id="los_tabel"></table>
+ </details>
+</div>
+
+<!-- ===== 6. MONTAGE ===== -->
+<div class="card">
+ <h3>🛠️ 6️⃣ Montage</h3>
+ <div class="grid">
+  <div class="fg"><label>Montage?</label><select id="montage" onchange="refresh()"><option value="Ja">Ja, wij monteren</option><option value="Nee">Nee, alleen leveren</option></select></div>
+  <div class="fg" id="g_mprijs"><label>Montageprijs per stuk (excl. btw)</label><input id="mprijs" type="number" min="0" step="1" value="275" oninput="refresh()"></div>
+  <div class="fg full"><label>Opmerking / bijzonderheden (komt op de werkbon)</label><textarea id="opmerking" rows="2" oninput="refresh()"></textarea></div>
+ </div>
+</div>
+
+<!-- ===== 7. BEVESTIG ===== -->
+<div class="card" style="border:2px solid #005a9c">
+ <h3>✅ 7️⃣ Bevestig selectie</h3>
+ <div id="melding"></div>
+ <div id="prev" class="prev hide"></div>
+ <div class="grid" style="margin-top:10px">
+  <div class="fg"><label>Aantal identieke markiezen</label><input id="aantal" type="number" min="1" max="50" value="1" oninput="refresh()"></div>
+ </div>
+ <div class="spraak">
+  <b style="color:#8e44ad">🎤 Opmerkingen inspreken (komt als verhaal op de werkbon; de originele tekst blijft bewaard)</b>
+  <div style="margin:8px 0"><button type="button" class="btn p s" id="sp_knop" onclick="spraakToggle()">🎤 Opnemen</button> <button type="button" class="btn s" onclick="spraakMaakVerhaal()">📝 Maak verhaal</button> <button type="button" class="btn s r" onclick="spraakWis()">Wissen</button> <span id="sp_status" style="font-size:12px;color:#666"></span></div>
+  <label>Originele tekst (zoals gesproken of getypt, blijft bewaard)</label><textarea id="sp_ruw" rows="3" placeholder="Hier komt wat je zegt. Je kunt ook zelf typen."></textarea>
+  <label style="margin-top:6px">Verhaal (op de werkbon)</label><textarea id="sp_verhaal" rows="4"></textarea>
+ </div>
+ <div class="grid" style="margin-top:10px">
+  <div class="fg w2"><label>📷 Foto's van de situatie (camera of galerij)</label>
+   <input id="foto_cam" type="file" accept="image/*" capture="environment" onchange="fotoToevoegen(this)" style="margin-bottom:6px">
+   <input id="foto_gal" type="file" accept="image/*" multiple onchange="fotoToevoegen(this)">
+   <div id="thumbs" class="thumbs"></div></div>
+ </div>
+ <div style="margin-top:12px"><button class="btn g" onclick="voegToe()">+ Toevoegen aan offerte</button></div>
+</div>
+</div><!-- /cfg -->
+
+<div class="step">Stap 3: Offerte-regels</div>
+<div class="card"><div id="cart"><i>Nog niets toegevoegd.</i></div></div>
+
+<div class="step klant">Stap 4: Overzicht &amp; verzenden</div>
+<div class="card">
+ <div id="overzicht"></div>
+ <div class="grid" style="margin-top:10px">
+  <div class="fg"><label>Korting op materiaal (%) — max. 10</label><input id="korting" type="number" min="0" max="10" step="0.5" placeholder="0" oninput="render()"></div>
+ </div>
+</div>
+<div style="margin:14px 0 40px"><button class="btn o" id="btnSend" onclick="verzend()">Verzend offerte-aanvraag (Formspree)</button> <span id="sendmsg"></span></div>
+</div>
+
+<script>
+const D = {"mn":{"grenen":{"u":[80,90,100,115,135,150,165,180,200],"rows":[{"b":100,"p":{"80":593,"90":667,"100":708,"115":805,"135":929,"150":1088,"165":1196,"180":1317,"200":1448}},{"b":120,"p":{"80":619,"90":698,"100":734,"115":837,"135":963,"150":1131,"165":1247,"180":1371,"200":1510}},{"b":140,"p":{"80":642,"90":726,"100":767,"115":864,"135":990,"150":1173,"165":1289,"180":1419,"200":1560}},{"b":160,"p":{"80":665,"90":757,"100":800,"115":901,"135":1029,"150":1214,"165":1332,"180":1466,"200":1614}},{"b":180,"p":{"80":690,"90":777,"100":835,"115":934,"135":1060,"150":1253,"165":1378,"180":1517,"200":1666}},{"b":200,"p":{"80":715,"90":809,"100":860,"115":972,"135":1094,"150":1293,"165":1426,"180":1566,"200":1723}},{"b":220,"p":{"80":738,"90":837,"100":893,"115":999,"135":1127,"150":1332,"165":1466,"180":1614,"200":1773}},{"b":240,"p":{"80":762,"90":864,"100":926,"115":1036,"135":1160,"150":1378,"165":1517,"180":1666,"200":1835}},{"b":260,"p":{"80":785,"90":888,"100":955,"115":1067,"135":1191,"150":1427,"165":1568,"180":1725,"200":1900}},{"b":280,"p":{"80":809,"90":918,"100":988,"115":1098,"135":1224,"150":1458,"165":1602,"180":1763,"200":1941}},{"b":300,"p":{"80":839,"90":949,"100":1021,"115":1131,"135":1260,"150":1499,"165":1651,"180":1817,"200":1995}},{"b":320,"p":{"80":859,"90":972,"100":1050,"115":1168,"135":1293,"150":1543,"165":1694,"180":1864,"200":2051}},{"b":340,"p":{"80":882,"90":1001,"100":1083,"115":1201,"135":1322,"150":1579,"165":1740,"180":1912,"200":2102}},{"b":360,"p":{"80":906,"90":1029,"100":1114,"115":1237,"135":1357,"150":1628,"165":1790,"180":1966,"200":2164}},{"b":380,"p":{"80":932,"90":1040,"100":1150,"115":1268,"135":1392,"150":1651,"165":1817,"180":1998,"200":2199}},{"b":400,"p":{"80":955,"90":1086,"100":1178,"115":1301,"135":1427,"150":1713,"165":1885,"180":2070,"200":2277}},{"b":420,"p":{"80":980,"90":1106,"100":1212,"115":1334,"135":1456,"150":1751,"165":1922,"180":2115,"200":2327}}]},"hardhout":{"u":[80,90,100,115,135,150,165,180,200],"rows":[{"b":100,"p":{"80":622,"90":700,"100":743,"115":846,"135":976,"150":1142,"165":1256,"180":1383,"200":1521}},{"b":120,"p":{"80":651,"90":733,"100":772,"115":878,"135":1010,"150":1189,"165":1310,"180":1439,"200":1585}},{"b":140,"p":{"80":674,"90":762,"100":806,"115":908,"135":1041,"150":1232,"165":1353,"180":1490,"200":1639}},{"b":160,"p":{"80":698,"90":794,"100":840,"115":946,"135":1081,"150":1275,"165":1399,"180":1541,"200":1696}},{"b":180,"p":{"80":723,"90":816,"100":875,"115":981,"135":1121,"150":1316,"165":1448,"180":1592,"200":1749}},{"b":200,"p":{"80":752,"90":851,"100":903,"115":1021,"135":1148,"150":1328,"165":1496,"180":1644,"200":1804}},{"b":220,"p":{"80":775,"90":878,"100":937,"115":1049,"135":1183,"150":1399,"165":1541,"180":1696,"200":1864}},{"b":240,"p":{"80":799,"90":908,"100":972,"115":1088,"135":1217,"150":1448,"165":1592,"180":1749,"200":1928}},{"b":260,"p":{"80":825,"90":932,"100":1002,"115":1121,"135":1252,"150":1498,"165":1646,"180":1812,"200":1995}},{"b":280,"p":{"80":851,"90":965,"100":1039,"115":1153,"135":1285,"150":1532,"165":1683,"180":1853,"200":2037}},{"b":300,"p":{"80":882,"90":996,"100":1072,"115":1189,"135":1323,"150":1574,"165":1734,"180":1909,"200":2094}},{"b":320,"p":{"80":902,"90":1021,"100":1103,"115":1225,"135":1357,"150":1620,"165":1779,"180":1958,"200":2154}},{"b":340,"p":{"80":926,"90":1051,"100":1137,"115":1261,"135":1388,"150":1659,"165":1826,"180":2008,"200":2208}},{"b":360,"p":{"80":950,"90":1081,"100":1169,"115":1299,"135":1426,"150":1708,"165":1879,"180":2066,"200":2272}},{"b":380,"p":{"80":979,"90":1091,"100":1206,"115":1332,"135":1461,"150":1734,"165":1909,"180":2098,"200":2308}},{"b":400,"p":{"80":1002,"90":1140,"100":1237,"115":1366,"135":1498,"150":1799,"165":1978,"180":2174,"200":2390}},{"b":420,"p":{"80":1029,"90":1161,"100":1271,"115":1402,"135":1528,"150":1838,"165":2020,"180":2222,"200":2443}},{"b":440,"p":{"80":1051,"90":1183,"100":1303,"115":1436,"135":1566,"150":1879,"165":2066,"180":2272,"200":2499}},{"b":460,"p":{"80":1083,"90":1225,"100":1336,"115":1472,"135":1602,"150":1924,"165":2119,"180":2328,"200":2561}},{"b":480,"p":{"80":1105,"90":1252,"100":1370,"115":1504,"135":1639,"150":1971,"165":2166,"180":2381,"200":2620}},{"b":500,"p":{"80":1128,"90":1278,"100":1407,"115":1543,"135":1671,"150":1997,"165":2200,"180":2419,"200":2658}}]},"alu":{"u":[80,90,100,115,135,150,165,180,200],"rows":[{"b":100,"p":{"80":593,"90":667,"100":708,"115":805,"135":929,"150":1088,"165":1196,"180":1317,"200":1448}},{"b":120,"p":{"80":619,"90":698,"100":734,"115":837,"135":963,"150":1131,"165":1247,"180":1371,"200":1510}},{"b":140,"p":{"80":642,"90":726,"100":767,"115":864,"135":990,"150":1173,"165":1289,"180":1419,"200":1560}},{"b":160,"p":{"80":665,"90":757,"100":800,"115":901,"135":1052,"150":1214,"165":1332,"180":1466,"200":1614}},{"b":180,"p":{"80":690,"90":777,"100":835,"115":934,"135":1071,"150":1253,"165":1378,"180":1525,"200":1666}},{"b":200,"p":{"80":715,"90":809,"100":860,"115":972,"135":1094,"150":1293,"165":1426,"180":1566,"200":1723}},{"b":220,"p":{"80":738,"90":837,"100":893,"115":999,"135":1127,"150":1332,"165":1466,"180":1614,"200":1773}},{"b":240,"p":{"80":762,"90":864,"100":926,"115":1036,"135":1160,"150":1378,"165":1517,"180":1666,"200":1835}},{"b":260,"p":{"80":785,"90":888,"100":955,"115":1067,"135":1191,"150":1427,"165":1568,"180":1725,"200":1900}},{"b":280,"p":{"80":809,"90":918,"100":987,"115":1098,"135":1224,"150":1458,"165":1602,"180":1763,"200":1941}},{"b":300,"p":{"80":839,"90":949,"100":1021,"115":1131,"135":1260,"150":1499,"165":1628,"180":1817,"200":1995}},{"b":320,"p":{"80":859,"90":972,"100":1050,"115":1168,"135":1293,"150":1543,"165":1694,"180":1864,"200":2051}},{"b":340,"p":{"80":882,"90":1001,"100":1083,"115":1201,"135":1322,"150":1579,"165":1740,"180":1912,"200":2102}},{"b":360,"p":{"80":906,"90":1029,"100":1114,"115":1237,"135":1357,"150":1628,"165":1790,"180":1966,"200":2164}},{"b":380,"p":{"80":932,"90":1040,"100":1150,"115":1268,"135":1392,"150":1651,"165":1817,"180":1998,"200":2199}},{"b":400,"p":{"80":955,"90":1086,"100":1178,"115":1301,"135":1427,"150":1713,"165":1885,"180":2070,"200":2277}},{"b":420,"p":{"80":980,"90":1106,"100":1212,"115":1334,"135":1456,"150":1751,"165":1922,"180":2115,"200":2327}},{"b":440,"p":{"80":1001,"90":1127,"100":1243,"115":1368,"135":1491,"150":1790,"165":1966,"180":2164,"200":2380}},{"b":460,"p":{"80":1032,"90":1168,"100":1271,"115":1402,"135":1525,"150":1833,"165":2018,"180":2218,"200":2440}},{"b":480,"p":{"80":1050,"90":1191,"100":1303,"115":1432,"135":1560,"150":1877,"165":2062,"180":2269,"200":2496}},{"b":500,"p":{"80":1074,"90":1217,"100":1339,"115":1469,"135":1591,"150":1902,"165":2094,"180":2303,"200":2532}},{"b":520,"p":{"80":1106,"90":1244,"100":1373,"115":1513,"135":1644,"150":2008,"165":2128,"180":2343,"200":2572}},{"b":540,"p":{"80":1137,"90":1274,"100":1400,"115":1527,"135":1674,"150":2041,"165":2167,"180":2379,"200":2607}},{"b":560,"p":{"80":1231,"90":1362,"100":1506,"115":1642,"135":1772,"150":2140,"165":2270,"180":2474,"200":2704}},{"b":580,"p":{"80":1263,"90":1392,"100":1528,"115":1666,"135":1806,"150":2177,"165":2305,"180":2509,"200":2741}},{"b":600,"p":{"80":1295,"90":1426,"100":1565,"115":1701,"135":1830,"150":2192,"165":2336,"180":2540,"200":2772}},{"b":620,"p":{"80":1325,"90":1454,"100":1595,"115":1737,"135":1869,"150":2238,"165":2370,"180":2571,"200":2808}},{"b":640,"p":{"80":1371,"90":1495,"100":1631,"115":1771,"135":1902,"150":2273,"165":2403,"180":2607,"200":2842}},{"b":660,"p":{"80":1405,"90":1535,"100":1678,"115":1817,"135":1949,"150":2311,"165":2441,"180":2638,"200":2875}},{"b":680,"p":{"80":1436,"90":1574,"100":1718,"115":1859,"135":1978,"150":2336,"165":2465,"180":2673,"200":2908}},{"b":700,"p":{"80":1485,"90":1600,"100":1741,"115":1880,"135":2010,"150":2371,"165":2497,"180":2705,"200":2944}}]},"pet":{"u":[80,90,100,115,135,150,165,180,200],"rows":[{"b":100,"p":{"80":652,"90":734,"100":779,"115":885,"135":1053,"150":1196,"165":1315,"180":1448,"200":1516}},{"b":120,"p":{"80":681,"90":767,"100":807,"115":921,"135":1091,"150":1244,"165":1372,"180":1508,"200":1661}},{"b":140,"p":{"80":706,"90":799,"100":843,"115":951,"135":1122,"150":1290,"165":1417,"180":1561,"200":1716}},{"b":160,"p":{"80":731,"90":832,"100":880,"115":991,"135":1192,"150":1335,"165":1465,"180":1613,"200":1775}},{"b":180,"p":{"80":759,"90":855,"100":918,"115":1028,"135":1214,"150":1379,"165":1516,"180":1678,"200":1833}},{"b":200,"p":{"80":787,"90":890,"100":946,"115":1069,"135":1239,"150":1422,"165":1568,"180":1722,"200":1895}},{"b":220,"p":{"80":812,"90":921,"100":983,"115":1099,"135":1277,"150":1465,"165":1613,"180":1775,"200":1950}},{"b":240,"p":{"80":838,"90":951,"100":1018,"115":1140,"135":1315,"150":1516,"165":1668,"180":1833,"200":2019}},{"b":260,"p":{"80":864,"90":978,"100":1051,"115":1175,"135":1350,"150":1570,"165":1725,"180":1898,"200":2090}},{"b":280,"p":{"80":890,"90":1010,"100":1086,"115":1208,"135":1387,"150":1605,"165":1762,"180":1940,"200":2135}},{"b":300,"p":{"80":924,"90":1044,"100":1124,"115":1244,"135":1428,"150":1649,"165":1791,"180":1998,"200":2194}},{"b":320,"p":{"80":944,"90":1069,"100":1155,"115":1285,"135":1465,"150":1697,"165":1864,"180":2050,"200":2255}},{"b":340,"p":{"80":969,"90":1101,"100":1191,"115":1321,"135":1498,"150":1737,"165":1914,"180":2103,"200":2313}},{"b":360,"p":{"80":997,"90":1133,"100":1226,"115":1361,"135":1538,"150":1791,"165":1968,"180":2163,"200":2380}},{"b":380,"p":{"80":1026,"90":1143,"100":1265,"115":1394,"135":1577,"150":1816,"165":1998,"180":2198,"200":2419}},{"b":400,"p":{"80":1051,"90":1197,"100":1296,"115":1432,"135":1617,"150":1884,"165":2073,"180":2277,"200":2504}},{"b":420,"p":{"80":1078,"90":1217,"100":1333,"115":1468,"135":1650,"150":1925,"165":2115,"180":2326,"200":2560}},{"b":440,"p":{"80":1101,"90":1239,"100":1367,"115":1505,"135":1690,"150":1968,"165":2163,"180":2380,"200":2618}},{"b":460,"p":{"80":1135,"90":1285,"100":1398,"115":1542,"135":1728,"150":2016,"165":2219,"180":2440,"200":2683}},{"b":480,"p":{"80":1155,"90":1310,"100":1434,"115":1574,"135":1768,"150":2064,"165":2269,"180":2496,"200":2745}},{"b":500,"p":{"80":1182,"90":1339,"100":1472,"115":1615,"135":1802,"150":2092,"165":2303,"180":2533,"200":2785}},{"b":520,"p":{"80":1217,"90":1368,"100":1511,"115":1665,"135":1863,"150":2210,"165":2341,"180":2577,"200":2830}},{"b":540,"p":{"80":1251,"90":1402,"100":1540,"115":1680,"135":1896,"150":2245,"165":2384,"180":2617,"200":2868}},{"b":560,"p":{"80":1355,"90":1498,"100":1657,"115":1806,"135":2008,"150":2354,"165":2497,"180":2721,"200":2975}},{"b":580,"p":{"80":1390,"90":1531,"100":1681,"115":1833,"135":2046,"150":2395,"165":2536,"180":2760,"200":3016}},{"b":600,"p":{"80":1426,"90":1568,"100":1721,"115":1871,"135":2073,"150":2412,"165":2570,"180":2795,"200":3049}},{"b":620,"p":{"80":1458,"90":1599,"100":1755,"115":1911,"135":2118,"150":2462,"165":2606,"180":2828,"200":3088}},{"b":640,"p":{"80":1508,"90":1644,"100":1794,"115":1948,"135":2155,"150":2500,"165":2643,"180":2868,"200":3126}},{"b":660,"p":{"80":1546,"90":1689,"100":1846,"115":1998,"135":2208,"150":2542,"165":2684,"180":2902,"200":3162}},{"b":680,"p":{"80":1580,"90":1732,"100":1890,"115":2045,"135":2240,"150":2570,"165":2712,"180":2941,"200":3199}},{"b":700,"p":{"80":1633,"90":1761,"100":1916,"115":2068,"135":2277,"150":2607,"165":2747,"180":2976,"200":3238}}]},"klap":{"u":[100,115,135,150,165,180,200],"rows":[{"b":100,"p":{"100":921,"115":1046,"135":1208,"150":1414,"165":1554,"180":1712,"200":1791}},{"b":120,"p":{"100":954,"115":1089,"135":1252,"150":1470,"165":1621,"180":1783,"200":1963}},{"b":140,"p":{"100":996,"115":1124,"135":1287,"150":1524,"165":1675,"180":1845,"200":2028}},{"b":160,"p":{"100":1040,"115":1171,"135":1368,"150":1578,"165":1732,"180":1906,"200":2098}},{"b":180,"p":{"100":1084,"115":1215,"135":1392,"150":1629,"165":1791,"180":1983,"200":2166}},{"b":200,"p":{"100":1118,"115":1263,"135":1422,"150":1680,"165":1854,"180":2035,"200":2240}},{"b":220,"p":{"100":1161,"115":1299,"135":1465,"150":1732,"165":1906,"180":2098,"200":2305}},{"b":240,"p":{"100":1204,"115":1347,"135":1509,"150":1791,"165":1971,"180":2166,"200":2386}},{"b":260,"p":{"100":1242,"115":1388,"135":1548,"150":1855,"165":2038,"180":2243,"200":2470}},{"b":280,"p":{"100":1283,"115":1428,"135":1591,"150":1896,"165":2082,"180":2292,"200":2524}},{"b":300,"p":{"100":1329,"115":1470,"135":1638,"150":1949,"165":2116,"180":2362,"200":2593}},{"b":320,"p":{"100":1365,"115":1519,"135":1680,"150":2006,"165":2203,"180":2423,"200":2666}},{"b":340,"p":{"100":1408,"115":1561,"135":1719,"150":2052,"165":2262,"180":2485,"200":2734}},{"b":360,"p":{"100":1449,"115":1608,"135":1764,"150":2116,"165":2326,"180":2556,"200":2813}},{"b":380,"p":{"100":1495,"115":1648,"135":1810,"150":2146,"165":2362,"180":2597,"200":2859}},{"b":400,"p":{"100":1531,"115":1692,"135":1855,"150":2227,"165":2450,"180":2691,"200":2959}},{"b":420,"p":{"100":1575,"115":1734,"135":1893,"150":2275,"165":2499,"180":2749,"200":3026}},{"b":440,"p":{"100":1615,"115":1778,"135":1939,"150":2326,"165":2556,"180":2813,"200":3094}},{"b":460,"p":{"100":1652,"115":1822,"135":1983,"150":2383,"165":2623,"180":2884,"200":3171}},{"b":480,"p":{"100":1695,"115":1861,"135":2028,"150":2440,"165":2681,"180":2949,"200":3245}},{"b":500,"p":{"100":1740,"115":1909,"135":2068,"150":2472,"165":2722,"180":2993,"200":3291}},{"b":520,"p":{"100":1786,"115":1967,"135":2138,"150":2612,"165":2766,"180":3046,"200":3344}},{"b":540,"p":{"100":1820,"115":1986,"135":2176,"150":2653,"165":2817,"180":3093,"200":3389}},{"b":560,"p":{"100":1959,"115":2135,"135":2304,"150":2782,"165":2951,"180":3216,"200":3516}},{"b":580,"p":{"100":1987,"115":2166,"135":2348,"150":2830,"165":2998,"180":3262,"200":3564}},{"b":600,"p":{"100":2034,"115":2211,"135":2379,"150":2850,"165":3037,"180":3303,"200":3604}},{"b":620,"p":{"100":2074,"115":2258,"135":2430,"150":2910,"165":3080,"180":3343,"200":3649}},{"b":640,"p":{"100":2120,"115":2302,"135":2472,"150":2955,"165":3124,"180":3389,"200":3695}},{"b":660,"p":{"100":2182,"115":2362,"135":2534,"150":3005,"165":3172,"180":3429,"200":3737}},{"b":680,"p":{"100":2234,"115":2417,"135":2570,"150":3037,"165":3205,"180":3476,"200":3781}},{"b":700,"p":{"100":2264,"115":2444,"135":2613,"150":3081,"165":3246,"180":3517,"200":3827}}]},"special":{"u":[80,90,100,115,135,150,165,180,200],"rows":[{"b":100,"p":{"80":942,"90":1062,"100":1127,"115":1280,"135":1478,"150":1728,"165":1903,"180":2095,"200":2303}},{"b":120,"p":{"80":986,"90":1109,"100":1168,"115":1331,"135":1531,"150":1801,"165":1984,"180":2180,"200":2401}},{"b":140,"p":{"80":1019,"90":1155,"100":1220,"115":1376,"135":1577,"150":1865,"165":2048,"180":2257,"200":2481}},{"b":160,"p":{"80":1057,"90":1202,"100":1275,"115":1431,"135":1636,"150":1929,"165":2119,"180":2332,"200":2566}},{"b":180,"p":{"80":1096,"90":1237,"100":1313,"115":1487,"135":1700,"150":1993,"165":2225,"180":2414,"200":2651}},{"b":200,"p":{"80":1139,"90":1287,"100":1367,"115":1546,"135":1737,"150":2056,"165":2267,"180":2490,"200":2740}},{"b":220,"p":{"80":1173,"90":1331,"100":1418,"115":1589,"135":1792,"150":2119,"165":2332,"180":2566,"200":2821}},{"b":240,"p":{"80":1211,"90":1376,"100":1474,"115":1649,"135":1843,"150":2192,"165":2414,"180":2654,"200":2918}},{"b":260,"p":{"80":1248,"90":1411,"100":1517,"115":1700,"135":1895,"150":2268,"165":2494,"180":2746,"200":3021}},{"b":280,"p":{"80":1287,"90":1461,"100":1572,"115":1747,"135":1946,"150":2320,"165":2549,"180":2805,"200":3084}},{"b":300,"p":{"80":1334,"90":1509,"100":1624,"115":1801,"135":2005,"150":2383,"165":2627,"180":2889,"200":3174}},{"b":320,"p":{"80":1365,"90":1546,"100":1669,"115":1856,"135":2032,"150":2452,"165":2693,"180":2965,"200":3263}},{"b":340,"p":{"80":1402,"90":1593,"100":1721,"115":1912,"135":2104,"150":2512,"165":2767,"180":3043,"200":3344}},{"b":360,"p":{"80":1437,"90":1636,"100":1771,"115":1967,"135":2158,"150":2588,"165":2846,"180":3128,"200":3441}},{"b":380,"p":{"80":1482,"90":1641,"100":1827,"115":2018,"135":2214,"150":2627,"165":2889,"180":3178,"200":3497}},{"b":400,"p":{"80":1517,"90":1725,"100":1875,"115":2069,"135":2268,"150":2724,"165":2996,"180":3293,"200":3619}},{"b":420,"p":{"80":1558,"90":1759,"100":1925,"115":2125,"135":2316,"150":2783,"165":3059,"180":3365,"200":3701}},{"b":440,"p":{"80":1593,"90":1808,"100":1975,"115":2175,"135":2370,"150":2846,"165":3128,"180":3441,"200":3786}},{"b":460,"p":{"80":1641,"90":1856,"100":2022,"115":2231,"135":2426,"150":2915,"165":3208,"180":3527,"200":3880}},{"b":480,"p":{"80":1669,"90":1896,"100":2073,"115":2279,"135":2481,"150":2983,"165":3281,"180":3607,"200":3969}},{"b":500,"p":{"80":1708,"90":1929,"100":2129,"115":2338,"135":2533,"150":3024,"165":3330,"180":3662,"200":4028}}]}},"kap":{"bov":{"100":[122,185,157,242,204,314,185,262],"120":[127,195,163,255,211,332,190,273],"140":[139,213,180,276,235,359,213,298],"160":[149,229,193,295,250,384,229,320],"180":[157,242,203,315,263,410,242,336],"200":[163,252,213,325,277,423,252,349],"220":[175,268,229,347,298,452,268,391],"240":[188,284,244,371,317,482,284,411],"260":[195,300,249,391,324,508,300,421],"280":[200,307,258,399,336,518,307,431],"300":[205,315,266,406,346,528,315,448],"320":[213,327,276,424,359,552,327,457],"340":[220,340,287,442,374,575,340,463],"360":[229,351,295,449,384,583,351,478],"380":[236,364,310,472,402,614,364,496],"400":[246,379,320,491,415,638,379,519],"420":[254,391,330,506,429,657,391,529],"440":[264,406,343,528,446,686,406,550],"460":[272,418,354,542,460,705,418,558],"480":[282,430,366,559,476,727,430,580],"500":[293,450,379,582,492,757,450,607],"520":[304,465,393,596,511,775,465,626],"540":[316,481,405,610,527,793,481,647],"560":[330,496,421,624,547,811,496,666],"580":[341,507,444,655,578,851,507,680],"600":[354,522,458,668,595,869,522,700],"620":[367,536,471,679,612,883,536,718],"640":[379,547,486,692,631,899,547,733],"660":[392,558,497,707,646,919,558,747],"680":[403,574,511,722,665,938,574,767],"700":[419,588,523,735,680,955,588,786]},"zij":[{"mat":"Hardhout","type":"recht","diep":22,"p":[105,110,117,124,134,145,177,197,216]},{"mat":"Hardhout","type":"golf","diep":22,"p":[132,139,145,153,165,174,211,232,256]},{"mat":"Hardhout","type":"modern","diep":22,"p":[132,139,145,153,165,174,211,232,256]},{"mat":"Hardhout","type":"recht","diep":27,"p":[134,143,153,163,174,192,230,253,278]},{"mat":"Hardhout","type":"golf","diep":27,"p":[172,179,190,199,211,228,276,302,334]},{"mat":"Hardhout","type":"modern","diep":27,"p":[172,179,190,199,211,228,276,302,334]},{"mat":"Hardhout","type":"recht","diep":32,"p":[184,197,211,225,240,264,317,349,383]},{"mat":"Hardhout","type":"golf","diep":32,"p":[238,247,261,274,291,314,381,415,460]},{"mat":"Hardhout","type":"modern","diep":32,"p":[238,247,261,274,291,314,381,415,460]},{"mat":"Aluminium","type":"recht","diep":20,"p":[132,156,165,174,184,199,216,228,242]},{"mat":"Aluminium","type":"golf","diep":25,"p":[294,314,345,362,377,402,434,452,482]},{"mat":"Aluminium","type":"afgeschuind","diep":25,"p":[294,314,345,362,377,402,434,452,482]},{"mat":"Aluminium","type":"modern","diep":25,"p":[294,314,345,362,377,402,434,452,482]}]},"bek":{"u":[80,100,115,135,150,165,180,200],"zomer":{"rows":[{"b":100,"p":{"80":385,"100":410,"115":438,"135":501,"150":655,"165":916,"180":1064,"200":1214}},{"b":150,"p":{"80":446,"100":471,"115":512,"135":587,"150":727,"165":997,"180":1138,"200":1293}},{"b":200,"p":{"80":501,"100":532,"115":590,"135":674,"150":792,"165":1068,"180":1203,"200":1353}},{"b":250,"p":{"80":559,"100":598,"115":668,"135":762,"150":864,"165":1141,"180":1284,"200":1413}},{"b":300,"p":{"80":619,"100":657,"115":744,"135":848,"150":932,"165":1203,"180":1346,"200":1491}},{"b":350,"p":{"80":679,"100":719,"115":823,"135":934,"150":999,"165":1277,"180":1432,"200":1549}},{"b":400,"p":{"80":735,"100":778,"115":899,"135":1018,"150":1075,"165":1347,"180":1493,"200":1621}},{"b":450,"p":{"80":792,"100":837,"115":973,"135":1106,"150":1143,"165":1413,"180":1549,"200":1693}},{"b":500,"p":{"80":851,"100":899,"115":1054,"135":1190,"150":1226,"165":1485,"180":1620,"200":1761}},{"b":550,"p":{"80":906,"100":969,"115":1136,"135":1262,"150":1345,"165":1553,"180":1693,"200":1834}},{"b":600,"p":{"80":1078,"100":1153,"115":1303,"135":1442,"150":1576,"165":1621,"180":1762,"200":1908}},{"b":650,"p":{"80":1148,"100":1223,"115":1371,"135":1510,"150":1632,"165":1765,"180":1911,"200":2046}},{"b":700,"p":{"80":1205,"100":1292,"115":1439,"135":1564,"150":1699,"165":1875,"180":2026,"200":2146}}]},"winter":{"rows":[{"b":100,"p":{"80":350,"100":373,"115":422,"135":456,"150":612,"165":833,"180":966,"200":1103}},{"b":150,"p":{"80":406,"100":429,"115":495,"135":534,"150":681,"165":906,"180":1035,"200":1176}},{"b":200,"p":{"80":456,"100":484,"115":569,"135":612,"150":741,"165":972,"180":1093,"200":1229}},{"b":250,"p":{"80":509,"100":545,"115":644,"135":694,"150":809,"165":1037,"180":1167,"200":1284}},{"b":300,"p":{"80":562,"100":597,"115":716,"135":772,"150":872,"165":1093,"180":1224,"200":1355}},{"b":350,"p":{"80":618,"100":652,"115":794,"135":849,"150":935,"165":1161,"180":1302,"200":1408}},{"b":400,"p":{"80":668,"100":708,"115":865,"135":925,"150":1005,"165":1225,"180":1356,"200":1473}},{"b":450,"p":{"80":721,"100":761,"115":938,"135":1005,"150":1068,"165":1284,"180":1408,"200":1540}},{"b":500,"p":{"80":774,"100":816,"115":1016,"135":1081,"150":1148,"165":1350,"180":1472,"200":1603}},{"b":550,"p":{"80":824,"100":880,"115":1094,"135":1148,"150":1236,"165":1412,"180":1540,"200":1668}},{"b":600,"p":{"80":979,"100":1049,"115":1256,"135":1311,"150":1475,"165":1473,"180":1603,"200":1733}},{"b":650,"p":{"80":1042,"100":1112,"115":1321,"135":1372,"150":1527,"165":1605,"180":1737,"200":1859}},{"b":700,"p":{"80":1095,"100":1175,"115":1385,"135":1438,"150":1590,"165":1706,"180":1842,"200":1950}}]}}};
+</script>
+<script>
+// ====================== CONSTANTEN ======================
+const BTW = 0.21, BTWF = 1 + BTW, KORTING_MAX = 10;
+const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+const FORMSPREE = 'https://formspree.io/f/xkovrnqj';
+const eur = x => '€ ' + r2(x).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const $ = id => document.getElementById(id);
+const val = id => { const e = $(id); return e ? e.value : ''; };
+const chk = id => { const e = $(id); return !!(e && e.checked); };
+const num = id => Number(String(val(id)).replace(',', '.')) || 0;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NTB = 'Nog te bepalen';
+
+const MODEL_LABEL = { grenen: 'Grenen markies', hardhout: 'Hardhouten markies', alu: 'Aluminium markies', pet: 'Petmodel', klap: 'Klapmodel (aluminium)', special: 'Special (aluminium)', bekleden: 'Bekleden: nieuw doek op bestaand frame' };
+const MAXB = { grenen: 420, hardhout: 500, alu: 700, pet: 700, klap: 700, special: 500, bekleden: 700 };
+const LATTEN = { 80: 4, 90: 5, 100: 5, 115: 5, 135: 5, 150: 6, 165: 6, 180: 6, 200: 6 };
+const SLAG = { 800: { 4: 200, 5: 150 }, 900: { 5: 170 }, 1000: { 5: 190, 6: 150 }, 1150: { 5: 220, 6: 180 }, 1350: { 5: 255, 6: 205 }, 1500: { 5: 285, 6: 230 }, 1600: { 6: 245 }, 1700: { 6: 260 } };
+const MN_DOEK = [[NTB, 0], ['Standaard collectie (Tibelly / Dickson / Sattler / Citel)', 0], ['Swela / Sunvas (+15%)', 15], ['Dickson MAX / Soltis PVC / MN 2 kleuren (+20%)', 20], ['Sattler Lumera (+5%)', 5]];
+const BEK_DOEK = { 0: 0, 15: 25, 20: 30, 5: 10 };
+const MN_ALU_KLEUREN = [NTB, 'RAL 9010 (wit, glad)', 'RAL 9001 (roomwit, glad)', 'RAL 6009 (structuur)', 'RAL 7016 (structuur)', 'RAL 7021 (structuur)', 'RAL 9005 (structuur)', 'RAL 9007 (structuur)', 'RAL 9016 (structuur)', 'Andere RAL (+10%)'];
+const MN_HOUT_KLEUREN = [NTB, 'RAL 9001', 'RAL 9010', 'Andere RAL (+ € 150 per order)'];
+const MN_MOTOREN = [['Handbediend (koord bovenlangs)', 0, 'hand'], ['Somfy LT motor, 3 m kabel', 330, 'lt'], ['Somfy IO Sunilus 10/17, 5 m kabel', 495, 'io'], ['Somfy RTS Altus, 3 m kabel', 510, 'rts'], ['Somfy Solar RS 100 IO (markies max. 4 m)', 665, 'solar4'], ['Brel Solar (markies max. 5,5 m)', 565, 'solar55'], ['Elektrisch voorbereid (eigen motor)', 198, 'voorb']];
+const MN_ZENDERS = [['Geen zender', 0], ['Brel 1-kanaals hand/wandzender', 55], ['Brel 15-kanaals handzender', 75], ['Brel USB hub voor app', 160], ['Situo 1 RTS Pure II of IO', 80], ['Situo 5 RTS Pure II of IO', 115], ['Smoove 1 IO', 80]];
+// id, label, materiaal, soort, prijs
+const MN_OPTIES = [
+  ['koord_onder', 'Koord onderlangs + slijtstrook', 'all', 'vast', 40], ['vorkje', 'Vorkje voor bediening onderlangs', 'all', 'vast', 25],
+  ['afwerkband', 'Afwerkband stoffen band + nagels (i.p.v. PVC)', 'all', 'vast', 45], ['extra_slag', 'Extra slag (bijv. 6 i.p.v. 5 latten)', 'all', 'pct', 15],
+  ['inbouwslag', 'Inbouwslag 100 mm dieper (motor achter de markies; per omtrekmeter)', 'all', 'omtrek', 90], ['stormstrook', 'Stormstrook t.b.v. doekslijtage', 'all', 'vast', 55],
+  ['strippen', 'Vaste markies voorzien van strippen (transport in overleg)', 'all', 'vast', 100], ['tussenpoot', 'Tussenpoot', 'all', 'vast', 150],
+  ['stormlat', 'Stormlat (standaard bij elektrisch) – per meter breedte', 'hout', 'pm', 25], ['gevreesde_rand', 'Gevreesde rand (per set zijkappen)', 'hout', 'vast', 40],
+  ['groeven', 'Groeven in zijkap (per set)', 'hout', 'vast', 40], ['poot_rond', 'Achterpoten rond', 'hout', 'vast', 25], ['poot_afg', 'Achterpoten afgeschuind', 'hout', 'vast', 25],
+  ['latten', '70 mm of 45 mm latten (per order)', 'hout', 'vast', 90],
+  ['verzwaard', 'Verzwaard profiel 100x15 mm (tot 6000 mm)', 'alu', 'vast', 350], ['smal', 'Smal profiel 35x15 mm', 'alu', 'pct', 10], ['alu_hoeken', 'Aluminium hoeken en scharnieren (per markies)', 'alu', 'vast', 100]
+];
+const BOVENKAP = ['Hardhout recht 25 diep', 'Hardhout sierlijst 25 diep', 'Hardhout recht 30 diep', 'Hardhout sierlijst 30 diep', 'Hardhout recht 35 diep', 'Hardhout sierlijst 35 diep', 'Aluminium de luxe 25 diep', 'Aluminium de luxe 30 diep'];
+const UITVAL_MN = [80, 90, 100, 115, 135, 150, 165, 180, 200];
+const ZINK = { 100: 170, 200: 250, 300: 330, 400: 410, 500: 490, 600: 570 };
+const LOS = [
+  ['la001', 'LA1.001', 'Hoekbeugel houten zijkap 100 x 50', 6, 'stuk'], ['la002', 'LA1.002', 'Ophangbeugel klein (hanglus) 100 mm', 6, 'stuk'], ['la003', 'LA1.003', 'Ophangbeugel groot, houten bovenkap 120 mm', 8.5, 'stuk'],
+  ['la004', 'LA1.004', 'Ophangbeugel groot elektro, houten bovenkap 160 mm', 9, 'stuk'], ['la005', 'LA1.005', 'Ophangbeugel aluminium bovenkap (180/190 mm)', 9, 'stuk'], ['la006', 'LA1.006', 'Aluminium elektrobuis 63 mm', 20, 'meter'],
+  ['la007', 'LA1.007', 'RVS backflip scharnier', 5, 'stuk'], ['la008', 'LA1.008', 'RVS markieskatrol', 5, 'stuk'], ['la009', 'LA1.009', 'Aluminium koordkikker', 6, 'stuk'], ['la010', 'LA1.010', 'RVS koordkikker', 10, 'stuk'],
+  ['la025', 'LA1.025', 'Siernagels (per stuk)', 0.35, 'stuk'], ['la025b', 'LA1.025', 'Siernagels (per 30 stuks)', 9, '30 stuks'], ['la011', 'LA1.011', 'Metalen koordgeleider', 1.2, 'stuk'],
+  ['la012', 'LA1.012', 'Stoffen biesband', 1.26, 'meter'], ['la013', 'LA1.013', 'Stoffen biesband (rol 150 m)', 125, 'rol'], ['la014', 'LA1.014', 'PVC biesband', 2, 'meter'], ['la015', 'LA1.015', 'PVC biesband (rol 150 m)', 150, 'rol'],
+  ['la016', 'LA1.016', 'Optrekkoord', 0.72, 'meter'], ['la017', 'LA1.017', 'Optrekkoord (rol 100 m)', 50, 'rol'], ['la018', 'LA1.018', 'Pees voor alu. frame', 2, 'meter'], ['la019', 'LA1.019', 'Pees voor alu. frame (rol 200 m)', 300, 'rol'],
+  ['la020', 'LA1.020', 'Vorkje voor bediening onderlangs', 20, 'stuk'], ['la022', 'LA1.022', 'Binnenbedieningsset enkele bediening', 22, 'set'], ['la023', 'LA1.023', 'Binnenbedieningsset dubbele bediening', 22, 'set']
+];
+const BEK_HERSTEL = { zomer: { 1: [100, 140, 70], 2: [145, 185, 100] }, winter: { 1: [60, 80, 70], 2: [85, 100, 95] } };
+
+// ====================== STATE ======================
+let cart = [], fotoBuffer = [], offerteRef = 'OFF-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(16).slice(2, 10).toUpperCase();
+let huidig = null, bewerkId = null, uitvalKey = '', kleurKey = '', motorAangeraakt = false;
+
+// ====================== OPBOUW FORMULIER ======================
+function vulSelect(id, opts, keep) { const s = $(id), oud = keep ? s.value : null; s.innerHTML = opts.map(o => '<option value="' + esc(Array.isArray(o) ? o[0] : o) + '">' + esc(Array.isArray(o) ? o[0] + (o[1] ? ' (' + (String(o[0]).includes('%') ? '' : '+ ' + eur(o[1])) + ')' : '') : o) + '</option>').join(''); if (oud !== null && [...s.options].some(o => o.value === oud)) s.value = oud; }
+function init() {
+  $('model').innerHTML = Object.keys(MODEL_LABEL).map(k => '<option value="' + k + '">' + MODEL_LABEL[k] + '</option>').join(''); $('model').value = 'alu';
+  $('mn_motor').innerHTML = MN_MOTOREN.map((o, i) => '<option value="' + i + '">' + o[0] + (o[1] ? ' (+ ' + eur(o[1]) + ')' : '') + '</option>').join('');
+  $('zender').innerHTML = MN_ZENDERS.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[0] + (o[1] ? ' (+ ' + eur(o[1]) + ')' : '')) + '</option>').join('');
+  $('bovenkap').innerHTML = '<option value="-">Geen bovenkap (hanglus / zonder kap)</option>' + BOVENKAP.map((b, i) => '<option value="' + i + '">' + b + '</option>').join('');
+  $('zijkap').innerHTML = '<option value="-">Geen zijkappen</option>' + D.kap.zij.map((z, i) => '<option value="' + i + '">' + z.mat + ' ' + z.type + ' ' + (z.diep * 10) + ' mm</option>').join('');
+  $('doek').innerHTML = MN_DOEK.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[0]) + '</option>').join('');
+  $('mn_opts').innerHTML = MN_OPTIES.map(o => '<label class="chk" data-show="' + (o[2] === 'all' ? 'markies' : o[2]) + '"><input type="checkbox" id="mo_' + o[0] + '" onchange="refresh()"> ' + o[1] + '<span class="pr">' + (o[3] === 'pct' ? '+' + o[4] + '%' : (o[3] === 'pm' || o[3] === 'omtrek' ? '€ ' + o[4] + '/m' : '€ ' + o[4])) + '</span></label>').join('');
+  $('los_tabel').innerHTML = LOS.map(l => '<tr><td>' + l[1] + '</td><td>' + l[2] + '</td><td>' + eur(l[3]) + ' per ' + l[4] + '</td><td><input type="number" min="0" id="los_' + l[0] + '" placeholder="aantal" oninput="refresh()"></td></tr>').join('');
+  ['klant_naam', 'email', 'telefoon', 'str', 'plaats'].forEach(id => $(id).addEventListener('input', bewaar));
+}
+function mat() { const m = val('model'); if (m === 'grenen' || m === 'hardhout') return 'hout'; if (m === 'pet') return val('pet_mat') === 'Aluminium' ? 'alu' : 'hout'; if (m === 'bekleden') return 'bekleden'; return 'alu'; }
+function motorSoort() { return (MN_MOTOREN[Number(val('mn_motor')) || 0] || MN_MOTOREN[0])[2]; }
+function motorGewijzigd() {
+  const s = motorSoort();
+  if (s !== 'hand' && s !== 'voorb' && mat() === 'hout' && $('mo_stormlat')) $('mo_stormlat').checked = true; // stormlat is standaard bij elektrisch
+  if ((s === 'hand' || s === 'voorb') && $('mo_stormlat')) $('mo_stormlat').checked = false;
+  refresh();
+}
+function syncUitval() {
+  const m = val('model'), g = m === 'bekleden' ? D.bek : D.mn[m], key = m, oud = val('uitval');
+  if (key !== uitvalKey) { uitvalKey = key; const u = g.u.slice(); $('uitval').innerHTML = '<option value="">Kies uitval…</option>' + u.map(x => '<option value="' + x + '">' + (x * 10) + ' mm</option>').join('') + ((m === 'grenen' || m === 'hardhout') ? '<option value="vrij">Tussenliggende uitval (+ € 50)</option>' : ''); if (u.map(String).includes(oud)) $('uitval').value = oud; }
+  $('g_uitval_vrij').classList.toggle('hide', val('uitval') !== 'vrij');
+}
+function syncKleur() {
+  const k = mat() + '|' + val('model'); if (k === kleurKey) return; kleurKey = k;
+  const oud = val('kleur'), l = (mat() === 'hout' ? MN_HOUT_KLEUREN : MN_ALU_KLEUREN); $('kleur').innerHTML = l.map(x => '<option>' + x + '</option>').join(''); if (l.includes(oud)) $('kleur').value = oud;
+}
+function syncVisibility() {
+  const m = val('model'), ma = mat(), s = new Set();
+  if (m === 'bekleden') s.add('bekleden'); else { s.add('markies'); s.add(m); s.add(ma); if (m === 'pet' || m === 'klap') s.add('petklap'); }
+  if (m !== 'bekleden') { const so = motorSoort(); if (so !== 'hand') s.add('elektrisch'); if (so === 'solar4' || so === 'solar55') s.add('solar'); const bk = val('bovenkap'); if (bk === '4' || bk === '5') s.add('bk35'); const zk = val('zijkap'); if (zk !== '-' && zk !== '' && D.kap.zij[Number(zk)].mat === 'Hardhout' && D.kap.zij[Number(zk)].diep === 32) s.add('zk32'); }
+  document.querySelectorAll('[data-show]').forEach(e => { const w = e.getAttribute('data-show').split(/\s+/); e.classList.toggle('hide', !w.some(x => s.has(x))); });
+  $('spots_n_w').classList.toggle('hide', !chk('spots'));
+  $('g_mprijs').classList.toggle('hide', val('montage') !== 'Ja');
+  $('g_ral').classList.toggle('hide', !(val('kleur').startsWith('Andere RAL')));
+  $('g_opening').classList.toggle('hide', val('plaatsing') === 'vrij'); $('g_verschil').classList.toggle('hide', val('plaatsing') === 'vrij');
+  $('breedte').readOnly = val('plaatsing') !== 'vrij';
+}
+// intern in cm; invoer in mm
+function plaatsingGewijzigd() { $('verschil_mm').value = val('plaatsing') === 'dag' ? 15 : 200; refresh(); }
+function frameB() { const p = val('plaatsing'); if (p === 'vrij') return num('breedte') / 10; const o = num('opening_b') / 10; if (!o) return 0; const v = (val('verschil_mm') === '' ? (p === 'dag' ? 15 : 200) : num('verschil_mm')) / 10; return r2(p === 'muur' ? o + v : o - v); }
+const mm = x => Math.round(x * 10), M = x => mm(x) + ' mm';
+function syncMaat() {
+  if (val('plaatsing') !== 'vrij') { const f = frameB(); $('breedte').value = f ? String(mm(f)) : ''; }
+  $('l_opening').textContent = val('plaatsing') === 'dag' ? 'Breedte van de opening, in de dag (mm)' : 'Breedte tussen de muren / van het raam (mm)'; $('l_verschil').textContent = val('plaatsing') === 'dag' ? 'Frame smaller dan de opening, totaal (mm) – standaard 15' : 'Frame breder dan het raam, totaal (mm) – standaard 200, aanpasbaar (bijv. 170 bij regenpijp / luchtrooster)';
+  const rh = num('raam_h') / 10, adv = $('advies');
+  if (rh > 0 && val('model') !== 'bekleden') { const w = (rh + 20) / 2, g = (D.mn[val('model')] || D.mn.alu).u, dichtst = g.reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) ? b : a); adv.classList.remove('hide'); adv.textContent = 'Meetadvies uitval: (raamhoogte + 200) ÷ 2 = ' + mm(w) + ' mm → dichtstbijzijnde standaard uitval: ' + (dichtst * 10) + ' mm.'; } else adv.classList.add('hide');
+  const p = $('uitval_vrij'); if (val('uitval') !== 'vrij') p.value = '';
+}
+
+// ====================== BEREKENING ======================
+function rijVoor(rows, b) { return rows.find(r => r.b >= b) || null; }
+function nieuw() { return { err: null, warn: [], lijst: 0, delen: [], bestel: [], open: [], calc: [] }; }
+function plus(R, bedrag, omschr) { R.lijst += bedrag; if (omschr) R.delen.push([omschr, r2(bedrag)]); }
+function uitvalWaarde() { const v = val('uitval'); if (v === 'vrij') return num('uitval_vrij') / 10; return Number(v) || 0; }
+function berekenHuidig() {
+  const m = val('model'), aantal = Math.max(1, Math.floor(num('aantal')) || 1), f = frameB(), b = Math.ceil(f), uRaw = uitvalWaarde();
+  const R = nieuw(); R.model = m; R.aantal = aantal; R.f = f; R.b = b; R.u = uRaw; R.mat = mat();
+  if (!f || f <= 0) { R.err = 'Vul de breedte in.'; return R; }
+  if (!uRaw) { R.err = 'Kies de uitval.'; return R; }
+  if (aantal > 50) { R.err = 'Maximaal 50 stuks per regel.'; return R; }
+  try { if (m === 'bekleden') bekledenCalc(R, b, uRaw); else markiesCalc(R, m, b, uRaw); } catch (e) { R.err = 'Berekening mislukt: ' + e.message; }
+  R.montage = val('montage') === 'Ja'; R.mprijsEx = num('mprijs'); R.mprijs = r2(R.mprijsEx * BTWF);
+  if (R.montage && !(R.mprijsEx > 0)) R.warn.push('⚠️ Montageprijs niet ingevuld: vul die in of kies "Nee".');
+  if (!R.err) R.verkoopSys = r2(R.lijst * BTWF);
+  // open punten
+  if (val('kleur') === NTB && m !== 'bekleden') R.open.push('kleur frame/kappen nog te bepalen');
+  if (val('doek') === NTB) R.open.push('doekcollectie nog te bepalen');
+  if ((motorSoort() === 'solar4' || motorSoort() === 'solar55') && m !== 'bekleden' && val('solar_pos') === NTB) R.open.push('positie zonnepaneel nog te bepalen');
+  if (!val('doekkleur').trim()) R.open.push('doekdessin/kleurnummer nog niet ingevuld');
+  return R;
+}
+function uitvalPrijs(R, g, uRaw) {
+  const u = g.u; let uu = uRaw, toeslag = 0;
+  if (!u.includes(uRaw)) {
+    if (!(val('model') === 'grenen' || val('model') === 'hardhout') || val('uitval') !== 'vrij') { R.err = '❌ Deze uitval is niet leverbaar voor dit model (alleen standaard uitvallen; anders op aanvraag).'; return null; }
+    uu = u.find(x => x >= uRaw); if (!uu) { R.err = '❌ Uitval groter dan ' + (u[u.length - 1] * 10) + ' mm: op aanvraag.'; return null; } toeslag = 50;
+  }
+  return { uu, toeslag };
+}
+function markiesCalc(R, model, b, uRaw) {
+  const g = D.mn[model], ma = R.mat, m = model;
+  if (b > g.rows[g.rows.length - 1].b) { R.err = '❌ Breedte te groot: maximaal ' + (g.rows[g.rows.length - 1].b * 10) + ' mm voor dit model (grotere maten op aanvraag).'; return; }
+  const up = uitvalPrijs(R, g, uRaw); if (!up) return; const u = up.uu;
+  const row = rijVoor(g.rows, b); const basis0 = row.p[u];
+  if (basis0 == null) { R.err = '❌ Deze uitval is niet leverbaar bij deze breedte.'; return; }
+  R.rij = row.b; R.uu = u;
+  let basis = basis0, naam = MODEL_LABEL[m] + (m === 'pet' ? ' (' + val('pet_mat').toLowerCase() + ')' : '') + ' ' + M(R.f).replace(' mm', '') + ' × ' + mm(uRaw) + ' mm'; R.tabelNote = 'prijs uit tabel ' + (row.b * 10) + ' × ' + (u * 10) + ' mm';
+  const st = val('special_type');
+  if (m === 'special' && st === 'm34') { basis = r2(basis0 * 1.10); naam += ' +10% (model 3/4)'; }
+  if (m === 'special' && st === 'getoogd') { basis = r2(basis0 * 1.15); naam += ' +15% (getoogd petmodel)'; }
+  plus(R, basis, naam);
+  if (up.toeslag) plus(R, up.toeslag, 'Toeslag tussenliggende uitval (' + mm(uRaw) + ' mm, geprijsd als ' + (u * 10) + ' mm)');
+  const dk = MN_DOEK.find(d => d[0] === val('doek')) || MN_DOEK[0];
+  if (dk[1] > 0) plus(R, r2(basis * dk[1] / 100), 'Doektoeslag ' + dk[1] + '%');
+  const kl = val('kleur'), andere = kl.startsWith('Andere RAL');
+  if (andere) { if (ma === 'hout') plus(R, 150, 'Afwijkende RAL-kleur (per order)'); if (!val('kleur_ral').trim()) R.warn.push('⚠️ Vul het RAL-nummer in.'); }
+  // kappen
+  const bk = val('bovenkap'), zk = val('zijkap'); let kapAluSom = 0;
+  if (bk !== '-' && bk !== '') { const kb = Math.max(100, Math.ceil(b / 20) * 20); if (kb > 700) R.err = R.err || '❌ Bovenkap boven 7000 mm op aanvraag.'; const kr = D.kap.bov[String(kb)]; if (!kr) R.err = R.err || '❌ Bovenkap voor deze breedte niet in de prijslijst.'; else { let p = kr[Number(bk)], t = 'Bovenkap ' + BOVENKAP[Number(bk)]; if (chk('bk45') && (bk === '4' || bk === '5')) { p = r2(p * 1.3); t += ' → 450 mm diep (+30%)'; } plus(R, p, t); kapAluSom += p; } }
+  if (zk !== '-' && zk !== '') { const z = D.kap.zij[Number(zk)], ui = UITVAL_MN.indexOf(u); if (ui < 0) R.err = R.err || '❌ Zijkappen alleen bij standaard uitvallen.'; else { let p = z.p[ui], t = 'Zijkappen ' + z.mat + ' ' + z.type + ' ' + (z.diep * 10) + ' mm (set)'; if (chk('zk42') && z.mat === 'Hardhout' && z.diep === 32) { p = r2(p * 1.3); t += ' → 420 mm diep (+30%)'; } plus(R, p, t); kapAluSom += p; } }
+  if (andere && ma === 'alu') plus(R, r2((basis + kapAluSom) * 0.10), 'Afwijkende RAL +10% (frame en kappen)');
+  if (bk === '-' && zk === '-') R.warn.push('ℹ️ Prijzen zijn exclusief omkapping: er is geen bovenkap/zijkap gekozen (markies met hanglus / zonder kap).');
+  if (zk !== '-' && bk !== '-') { const z = D.kap.zij[Number(zk)]; const bAlu = Number(bk) >= 6, zAlu = z.mat === 'Aluminium'; if (bAlu !== zAlu) R.warn.push('⚠️ Controleer: alu en houten bovenkap/zijkap combineren is ongebruikelijk.'); if (bAlu && zAlu && ((z.type === 'recht') !== (Number(bk) === 6))) R.warn.push('⚠️ Alu: zijkap recht (20 cm) hoort bij bovenkap 25 diep; golf/afgeschuind/modern (25 cm) bij bovenkap 30 diep. Standaard en diepe alu kappen zijn niet te combineren.'); }
+  if (chk('zink') && ma === 'hout') { const zl = Math.ceil((b + 20) / 100) * 100; if (zl > 600) R.err = R.err || '❌ Zink boven 6000 mm: op aanvraag.'; else plus(R, ZINK[zl], 'Zink om de bovenkap (' + (zl * 10) + ' mm)'); }
+  if (m === 'special' && chk('special_kap')) plus(R, r2(150 * (b + 2 * u) / 100), 'Bijpassende aluminium kap (omtrek ' + r2((b + 2 * u) / 100) + ' m × € 150)');
+  if (m === 'special') R.warn.push('ℹ️ Special: prijzen zij- en bovenkappen op aanvraag; tekening of mal nodig. Model 5/6 (baldakijn) op aanvraag.');
+  // opties
+  const gekozen = [];
+  MN_OPTIES.forEach(o => {
+    if (!(o[2] === 'all' || o[2] === ma) || !chk('mo_' + o[0])) return; gekozen.push(o[1]);
+    if (o[3] === 'vast') plus(R, o[4], o[1]);
+    else if (o[3] === 'pct') plus(R, r2(basis * o[4] / 100), o[1].replace(/\s*\(.*\)/, '') + ' +' + o[4] + '%');
+    else if (o[3] === 'pm') plus(R, r2(o[4] * b / 100), o[1].replace(/\s*–.*/, '') + ' (' + (b / 100) + ' m)');
+    else if (o[3] === 'omtrek') plus(R, r2(o[4] * (b + 2 * u) / 100), 'Inbouwslag (omtrek ' + r2((b + 2 * u) / 100) + ' m)');
+  });
+  if (chk('volant_afw')) plus(R, r2(basis * 0.05), 'Afwijkend volantmodel of -hoogte +5%');
+  if (chk('rvs_kikker')) plus(R, 5, 'RVS koordkikker');
+  if (chk('vingerscharnier') && ma === 'hout') plus(R, 30, 'Vingerscharnier');
+  const poten = num('uitvul_poten'); if (poten > 0) plus(R, 25 * poten, 'Uitvullen ' + poten + ' poot/poten');
+  if (ma === 'alu' && b > 440 && !(chk('mo_tussenpoot') || chk('mo_verzwaard'))) R.err = R.err || '❌ Aluminium markiezen vanaf 4400 mm breed moeten met tussenpoot of verzwaard profiel worden uitgevoerd.';
+  if (ma === 'hout' && b > 440) R.warn.push('ℹ️ Hout vanaf 4400 mm: 70 mm latten (€ 90 per order) en tussenpoot adviseren; hardhout tot 5000 mm mogelijk.');
+  if (ma === 'alu' && b > 600 && !chk('mo_verzwaard')) R.warn.push('ℹ️ Boven 6000 mm breed adviseert de leverancier verzwaard profiel én tussenpoot.');
+  if (chk('mo_verzwaard') && b > 600) R.warn.push('ℹ️ Verzwaard profiel is leverbaar tot 6000 mm breed.');
+  if (ma === 'hout' && b > 590) R.warn.push('ℹ️ Houten bovenkap bestaat boven 5,90 m uit twee delen.');
+  if (ma === 'alu' && b > 750) R.warn.push('ℹ️ Aluminium bovenkap boven 7,5 m wordt gekoppeld geleverd.');
+  if (b > 700) R.warn.push('ℹ️ Boven 7 meter: transportkosten op aanvraag.');
+  if (m === 'klap' && b >= 440) R.warn.push('ℹ️ Klapmodel vanaf 4400 mm: toeslag tussenpoot € 150 of zwaar profiel € 350 (prijslijst blz. 33).');
+  // motor
+  const mo = MN_MOTOREN[Number(val('mn_motor')) || 0], so = mo[2];
+  if (so !== 'hand') {
+    plus(R, mo[1], mo[0]);
+    if (so === 'solar4' && b > 400) R.err = R.err || '❌ Somfy Solar RS 100 IO: markies max. 4 meter breed.';
+    if (so === 'solar55' && b > 550) R.err = R.err || '❌ Brel Solar: markies max. 5,5 meter breed.';
+    if ((so === 'solar4' || so === 'solar55') && bk === '-') R.warn.push('⚠️ Solar-bediening: het zonnepaneel zit in de bovenkap; kies een bovenkap.');
+    if (b > 450 && ['lt', 'io', 'rts'].includes(so)) plus(R, 44, 'Toeslag zwaardere motor en koppelstuk (> 4,5 m)');
+    if (ma === 'hout' && !chk('mo_stormlat') && so !== 'voorb') R.warn.push('ℹ️ Bij elektrische houten markiezen wordt standaard een stormlat toegepast (€ 25 per meter): vink hem aan onder frame-opties.');
+    if (so === 'voorb') R.warn.push('ℹ️ Elektrisch voorbereid: de motor wordt niet meegeleverd.');
+    if (chk('hirschman')) plus(R, 30, 'Hirschmanstekker');
+    if (chk('kabel10')) plus(R, 35, '10 meter kabel');
+  }
+  const zd = MN_ZENDERS.find(z => z[0] === val('zender')); if (zd && zd[1] > 0) plus(R, zd[1], zd[0]);
+  if (chk('spots')) { const n = Math.max(3, Math.floor(num('spots_n')) || 3); plus(R, 700 + 80 * (n - 3), 'Verlichting: ' + n + ' dimbare spots met Somfy-besturing (excl. handzender)'); R.warn.push('ℹ️ Verlichting: prijs exclusief handzender; verlichte volant op aanvraag.'); }
+  LOS.forEach(l => { const n = num('los_' + l[0]); if (n > 0) plus(R, r2(l[3] * n), n + ' × ' + l[1] + ' ' + l[2]); });
+  // pet/klap
+  if (m === 'pet' || m === 'klap') { if (!num('ph_a') || !num('ph_c') || !num('ph_d')) R.warn.push('⚠️ Pet-/klapmodel is maatwerk: vul montagehoogte, werkhoogte en doorloophoogte in.'); if (num('ph_c') && num('ph_c') / 10 > u) R.warn.push('ℹ️ Werkhoogte is groter dan de uitval: de achterpoot wordt langer naarmate werkhoogte en uitval verder uit elkaar liggen.'); }
+  // bestelmaten
+  const latten = LATTEN[u] + (chk('mo_extra_slag') ? 1 : 0), slag = (SLAG[u * 10] || {})[latten];
+  R.latten = latten; R.slag = slag;
+  if (latten >= 6 && (bk === '0' || bk === '1' || bk === '6')) R.warn.push('⚠️ Markiezen met 6 latten (of extra slag): diepe kappen aanbevolen (300 mm of dieper).');
+  const koorden = b < 200 ? '1 koord (enkele bediening)' : (ma === 'alu' && b > 500 ? '3 koorden (extra bediening)' : '2 koorden (dubbele bediening)');
+  const bkn = bk === '-' ? 'Geen' : BOVENKAP[Number(bk)] + (chk('bk45') ? ' → 450 mm' : ''), zkn = zk === '-' ? 'Geen' : D.kap.zij[Number(zk)].mat + ' ' + D.kap.zij[Number(zk)].type + ' ' + (D.kap.zij[Number(zk)].diep * 10) + ' mm' + (chk('zk42') ? ' → 420 mm' : '');
+  R.calc = [['Framebreedte', M(R.f) + ' (' + (val('plaatsing') === 'muur' ? 'op de muur: ' + val('opening_b') + ' + ' + (num('verschil_mm')) : (val('plaatsing') === 'dag' ? 'in de dag: ' + val('opening_b') + ' − ' + (num('verschil_mm')) : 'vrije maat')) + '), tabelbreedte ' + (row.b * 10) + ' mm'], ['Uitval', M(uRaw) + (up.toeslag ? ' (geprijsd als ' + (u * 10) + ' mm)' : '')], ['Latten / doekslag', latten + ' latten = ' + (latten - 1) + ' slagen' + (slag ? ', doekslaglengte ca. ' + slag + ' mm (vanaf bovenkant bovenlat)' : ', doekslaglengte niet in tabel (vraag na)')], ['Bovenkap', bk === '-' ? 'Geen' : mm(b + 20) + ' mm breed (frame + 20 cm), ' + bkn], ['Zijkappen', zk === '-' ? 'Geen' : mm(u + 20) + ' mm lang (uitval + 20 cm), ' + zkn], ['Bediening', (b < 200 ? '1 koord' : '2 koorden') + ' / ' + mo[0]]];
+  R.bestel = [['Model', MODEL_LABEL[m] + (m === 'pet' ? ' – ' + val('pet_mat') : '') + (m === 'special' ? ' – ' + $('special_type').selectedOptions[0].textContent : '')], ['Framebreedte × uitval', mm(R.f) + ' × ' + mm(uRaw) + ' mm'], ['Kleur frame/kappen', andere ? val('kleur_ral') : kl], ['Doek', val('doek') + (val('doekkleur') ? ' – ' + val('doekkleur') : '')], ['Volant', val('volant') + (chk('volant_afw') ? ' (afwijkend)' : ' (15 cm)')], ['Bovenkap', bkn + (bk === '-' ? '' : ' (' + mm(b + 20) + ' mm breed)')], ['Zijkappen', zkn + (zk === '-' ? '' : ' (' + mm(u + 20) + ' mm lang)')], ['Latten / slagen', latten + ' latten, doekslag ca. ' + (slag || '?') + ' mm'], ['Bediening', mo[0] + (so !== 'hand' ? ', aan ' + val('motorzijde') : ' (' + koorden + '), aan ' + val('motorzijde'))]];
+  if (zd && zd[1] > 0) R.bestel.push(['Zender', zd[0]]);
+  if (so === 'solar4' || so === 'solar55') R.bestel.push(['Zonnepaneel positie', val('solar_pos') + ' in de bovenkap (van buitenaf gezien)']);
+  gekozen.forEach(o => R.bestel.push(['Optie', o])); if (poten > 0) R.bestel.push(['Optie', 'Uitvullen ' + poten + ' poot/poten']);
+  if (chk('zink')) R.bestel.push(['Optie', 'Zink om de bovenkap']); if (chk('rvs_kikker')) R.bestel.push(['Optie', 'RVS koordkikker']); if (chk('vingerscharnier')) R.bestel.push(['Optie', 'Vingerscharnier']);
+  if (chk('hirschman')) R.bestel.push(['Optie', 'Hirschmanstekker']); if (chk('kabel10')) R.bestel.push(['Optie', '10 meter kabel']); if (chk('spots')) R.bestel.push(['Optie', 'Verlichting met dimbare spots']);
+  LOS.forEach(l => { const n = num('los_' + l[0]); if (n > 0) R.bestel.push(['Los onderdeel', n + ' × ' + l[1] + ' ' + l[2]]); });
+  if (m === 'pet' || m === 'klap') R.bestel.push(['Maatwerk pet/klap', 'montagehoogte ' + (val('ph_a') || '?') + ', werkhoogte ' + (val('ph_c') || '?') + ', doorloophoogte ' + (val('ph_d') || '?') + ', achterpoot ' + (val('ph_e') || 'i.o.m. leverancier') + ' mm']);
+  // beugeladvies
+  const so2 = so !== 'hand'; let beugel = 'Ophangbeugel klein (hanglus) 100 mm'; if (bk !== '-') { beugel = Number(bk) >= 6 ? 'Ophangbeugel aluminium bovenkap (' + (Number(bk) === 6 ? '180' : '190') + ' mm)' : (so2 ? 'Ophangbeugel groot elektro houten bovenkap 160 mm' : 'Ophangbeugel groot houten bovenkap 120 mm'); }
+  R.beugelAdvies = beugel;
+}
+function bekledenCalc(R, b, uRaw) {
+  const seizoen = val('bk_seizoen') === 'auto' ? (new Date().getMonth() >= 2 && new Date().getMonth() <= 9 ? 'zomer' : 'winter') : val('bk_seizoen');
+  const g = D.bek[seizoen], uu = D.bek.u;
+  if (!uu.includes(uRaw)) { R.err = '❌ Bekleden: alleen standaard uitvallen (' + uu.map(x => x * 10).join(', ') + ' mm); anders op aanvraag.'; return; }
+  if (b > 700) { R.err = '❌ Bekleden boven 7000 mm: op aanvraag.'; return; }
+  const row = rijVoor(g.rows, b); const basis = row.p[uRaw]; R.rij = row.b; R.uu = uRaw;
+  R.tabelNote = 'prijs uit tabel ' + (row.b * 10) + ' × ' + mm(uRaw) + ' mm, ' + seizoen + 'tarief'; plus(R, basis, 'Bekleden ' + M(R.f).replace(' mm', '') + ' × ' + mm(uRaw) + ' mm (' + seizoen + 'tarief)');
+  const t = val('bk_type'); if (t === 'pet') plus(R, r2(basis * 0.15), 'Toeslag petmodel +15%'); if (t === 'klap' || t === 'rond') plus(R, r2(basis * 0.30), 'Toeslag ' + (t === 'klap' ? 'klapmodel' : 'rond model') + ' +30%');
+  const dk = MN_DOEK.find(d => d[0] === val('doek')) || MN_DOEK[0]; const dp = BEK_DOEK[dk[1]] || 0; if (dp > 0) plus(R, r2(basis * dp / 100), 'Doektoeslag ' + dp + '%');
+  const omtrek = (b + 2 * uRaw) / 100;
+  if (chk('bk_afwerkband')) plus(R, 45, 'Afwerkband stoffen band + nagels');
+  if (chk('bk_koord')) plus(R, 40, 'Koord onderlangs + slijtstrook');
+  if (chk('bk_latten')) plus(R, r2(30 * omtrek), 'Nieuwe latten RAL 9001/9010 (omtrek ' + r2(omtrek) + ' m × € 30)');
+  if (val('bk_ral') === 'ja') plus(R, 150, 'Andere RAL-kleur latten (per order)');
+  const h = BEK_HERSTEL[seizoen][val('bk_tarief')];
+  if (chk('bk_ontkleden')) plus(R, h[0], 'Ontkleden en schoonmaken'); if (chk('bk_schilderen')) plus(R, h[1], 'Schuren en schilderen RAL 9001/9010'); if (chk('bk_pees')) plus(R, h[2], 'Pees vernieuwen');
+  LOS.forEach(l => { const n = num('los_' + l[0]); if (n > 0) plus(R, r2(l[3] * n), n + ' × ' + l[1] + ' ' + l[2]); });
+  R.warn.push('ℹ️ Bekleden: frame ophalen en terugbezorgen is inbegrepen; bekleders altijd aanmelden met het bestelformulier en markies er een label op.');
+  R.warn.push('ℹ️ Bekleden: prijs inclusief doek (standaard collectie), volant 15 cm, PVC-bies, nieuwe koorden en katrollen, koordgeleiders.');
+  R.calc = [['Framemaat', mm(R.f) + ' × ' + mm(uRaw) + ' mm (tabelbreedte ' + (row.b * 10) + ' mm)'], ['Tarief', seizoen + 'tarief (' + (seizoen === 'zomer' ? 'maart t/m oktober' : 'november t/m februari') + ')']];
+  R.bestel = [['Model', 'Bekleden (' + $('bk_type').selectedOptions[0].textContent + ')'], ['Framemaat', mm(R.f) + ' × ' + mm(uRaw) + ' mm'], ['Doek', val('doek') + (val('doekkleur') ? ' – ' + val('doekkleur') : '')], ['Tarief', seizoen]];
+  if (chk('bk_afwerkband')) R.bestel.push(['Optie', 'Afwerkband stoffen band + nagels']); if (chk('bk_koord')) R.bestel.push(['Optie', 'Koord onderlangs + slijtstrook']); if (chk('bk_latten')) R.bestel.push(['Optie', 'Nieuwe latten ' + (val('latkleur') || 'RAL 9001/9010')]);
+  if (chk('bk_ontkleden')) R.bestel.push(['Optie', 'Ontkleden en schoonmaken']); if (chk('bk_schilderen')) R.bestel.push(['Optie', 'Schuren en schilderen']); if (chk('bk_pees')) R.bestel.push(['Optie', 'Pees vernieuwen']);
+  LOS.forEach(l => { const n = num('los_' + l[0]); if (n > 0) R.bestel.push(['Los onderdeel', n + ' × ' + l[1] + ' ' + l[2]]); });
+  R.beugelAdvies = '';
+}
+
+// ====================== WEERGAVE ======================
+function toonCalc() {
+  const R = huidig, box = $('calcbox'); const ba = $('beugel_advies');
+  if (R.err || !R.calc.length) { box.textContent = R.err ? R.err.replace('❌ ', '') : 'Vul de maten in…'; ba.classList.add('hide'); return; }
+  box.innerHTML = R.calc.map(c => '<div><b>' + esc(c[0]) + ':</b> ' + esc(c[1]) + '</div>').join('') + '<div style="margin-top:6px;border-top:1px dashed #8e44ad;padding-top:6px"><b class="big">Bestelmaat frame: ' + mm(R.f) + ' × ' + mm(R.u) + ' mm</b></div>';
+  if (R.beugelAdvies) { ba.classList.remove('hide'); ba.textContent = 'Beugel (advies): ' + R.beugelAdvies; } else ba.classList.add('hide');
+  $('mv_kop').textContent = '— ' + MODEL_LABEL[R.model] + (R.model === 'bekleden' ? '' : ', framebreedte ' + M(R.f));
+  if (!R.err && R.model !== 'bekleden' && chk('zink') && $('zink_pr')) $('zink_pr').textContent = '';
+}
+function toonPreview() {
+  const R = huidig, p = $('prev'), mel = $('melding');
+  mel.innerHTML = (R.err ? '<div class="err">' + esc(R.err) + '</div>' : '') + R.warn.map(w => '<div class="' + (w.startsWith('⚠️') ? 'warn' : 'note') + '">' + esc(w) + '</div>').join('') + (R.open.length ? '<div class="warn">Nog open: ' + esc(R.open.join('; ')) + '</div>' : '');
+  if (R.err) { p.classList.add('hide'); return; }
+  p.classList.remove('hide');
+  p.textContent = R.aantal + 'x ' + MODEL_LABEL[R.model] + ' – ' + mm(R.f) + ' × ' + mm(R.u) + ' mm\n' + R.delen.map(d => '  ' + d[0] + ': ' + eur(r2(d[1] * BTWF))).join('\n') + '\nPer stuk incl. btw (excl. montage): ' + eur(R.verkoopSys) + (R.montage && R.mprijsEx ? '\nMontage per stuk: ' + eur(R.mprijs) : '') + '\nTotaal ' + R.aantal + 'x (excl. montage): ' + eur(r2(R.verkoopSys * R.aantal));
+}
+function titelVan(c) { return MODEL_LABEL[c.model] + (c.waarden.model === 'pet' ? ' (' + c.waarden.pet_mat.toLowerCase() + ')' : ''); }
+function refresh() {
+  syncUitval(); syncKleur(); syncVisibility(); syncMaat(); huidig = berekenHuidig(); toonCalc(); toonPreview(); bewaar();
+}
+
+// ====================== TOEVOEGEN / BEWERKEN ======================
+function formWaarden() { const o = {}; document.querySelectorAll('#cfg input, #cfg select, #cfg textarea').forEach(e => { if (!e.id || e.type === 'file' || e.id.startsWith('sp_')) return; o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); return o; }
+function setWaarden(o) {
+  ['model', 'pet_mat'].forEach(id => { if (o[id] !== undefined) $(id).value = o[id]; }); refresh();
+  if (o.mn_motor !== undefined) $('mn_motor').value = o.mn_motor; if (o.plaatsing !== undefined) $('plaatsing').value = o.plaatsing; refresh();
+  Object.keys(o).forEach(id => { const e = $(id); if (!e || ['model', 'pet_mat'].includes(id)) return; if (e.type === 'checkbox') e.checked = !!o[id]; else e.value = o[id]; });
+  refresh();
+}
+function leegMaken() { ['opening_b', 'breedte', 'raam_h', 'uitval_vrij', 'ph_a', 'ph_c', 'ph_d', 'ph_e', 'locatie', 'locatie_extra', 'opmerking', 'im_opm', 'sp_ruw', 'sp_verhaal'].forEach(id => { if ($(id)) $(id).value = ''; }); $('uitval').value = ''; $('aantal').value = 1; LOS.forEach(l => { $('los_' + l[0]).value = ''; }); ['hirschman', 'kabel10', 'zink', 'bk45', 'zk42'].forEach(id => { if ($(id)) $(id).checked = false; }); $('thumbs').innerHTML = ''; }
+function voegToe() {
+  const R = berekenHuidig(); huidig = R; toonPreview();
+  if (R.err) return alert(R.err);
+  if (!val('locatie').trim()) return alert('Vul eerst de locatie / ruimte in.');
+  if (R.warn.some(w => w.startsWith('⚠️')) && !confirm(R.warn.filter(w => w.startsWith('⚠️')).join('\n\n') + '\n\nToch toevoegen?')) return;
+  R.id = bewerkId || ('i' + Date.now()); bewerkId = null;
+  R.locatie = val('locatie').trim() + (val('locatie_extra').trim() ? ' – ' + val('locatie_extra').trim() : ''); R.opmerking = val('opmerking').trim(); R.waarden = formWaarden();
+  R.inmeting = inmetingTekst(); R.verhaal = val('sp_verhaal').trim(); R.spraak_ruw = val('sp_ruw').trim(); if (R.spraak_ruw) archiefBewaar(R.spraak_ruw);
+  R.fotos = fotoBuffer.slice(); fotoBuffer = [];
+  cart.push(R); leegMaken(); refresh(); render(); bewaar();
+  const tn = $('toast'); tn.textContent = '✅ Markies ' + cart.length + ' toegevoegd (' + R.locatie + '). Het formulier is leeg: vul hieronder de volgende markies in, of scroll naar beneden voor Stap 3 en 4.'; tn.classList.remove('hide'); clearTimeout(window.__tt); window.__tt = setTimeout(() => tn.classList.add('hide'), 12000);
+  $('cfg').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function verwijder(id) { if (!confirm('Regel verwijderen?')) return; cart = cart.filter(c => c.id !== id); render(); bewaar(); }
+function bewerk(id) { const c = cart.find(x => x.id === id); if (!c) return; cart = cart.filter(x => x.id !== id); bewerkId = id; fotoBuffer = c.fotos || []; thumbsTonen(); setWaarden(c.waarden); $('sp_ruw').value = c.spraak_ruw || ''; $('sp_verhaal').value = c.verhaal || ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function kopieer(id) { const c = cart.find(x => x.id === id); if (!c) return; const k = JSON.parse(JSON.stringify(c)); k.id = 'i' + Date.now(); cart.splice(cart.findIndex(x => x.id === id) + 1, 0, k); render(); bewaar(); }
+function inmetingTekst() {
+  const r = [];
+  const ond = val('ondergrond'); if (ond && ond !== '-') r.push('Ondergrond: ' + ond);
+  if (val('im_hoogte')) r.push('Montagehoogte vanaf de grond: ' + val('im_hoogte') + ' mm');
+  const bg = val('im_beugel'); r.push('Beugel: ' + (bg === 'auto' ? (huidig && huidig.beugelAdvies ? huidig.beugelAdvies + ' (advies)' : 'n.v.t.') : bg));
+  const ob = [['im_regenpijp', 'regenpijp/dakgoot'], ['im_lamp', 'lamp/armatuur/kabels'], ['im_draairaam', 'draairaam of deur onder het doek'], ['im_dakrand', 'overstek/dakrand/balkon boven'], ['im_erker', 'erker/uitbouw/versiering'], ['im_zijmuur', 'zijmuur/hoek naast de markies']].filter(x => chk(x[0])).map(x => x[1]);
+  if (ob.length) r.push('Obstakels: ' + ob.join(', '));
+  if (val('im_stroom') !== '-') r.push('Stroompunt: ' + val('im_stroom') + (val('im_stroom_waar') ? ' (' + val('im_stroom_waar') + ')' : ''));
+  if (val('im_toegang') !== '-') r.push('Toegang: ' + val('im_toegang'));
+  if (val('im_opm')) r.push('Opmerking inmeting: ' + val('im_opm'));
+  return r;
+}
+
+// ====================== WINKELWAGEN & TOTALEN ======================
+function totalen() {
+  let materiaal = 0;
+  cart.forEach(c => { materiaal += c.verkoopSys * c.aantal; });
+  materiaal = r2(materiaal);
+  const kp = Math.min(KORTING_MAX, Math.max(0, num('korting'))), kBedrag = r2(materiaal * kp / 100);
+  const montage = r2(cart.reduce((a, c) => a + (c.montage ? c.mprijs * c.aantal : 0), 0));
+  const totaal = r2(materiaal - kBedrag + montage);
+  return { materiaal, kp, kBedrag, montage, totaal, materiaalEx: r2((materiaal - kBedrag) / BTWF) };
+}
+function render() {
+  const T = totalen();
+  $('cart').innerHTML = cart.length ? cart.map(c => '<div class="cart-item"><div class="info"><b>' + c.aantal + 'x ' + esc(titelVan(c)) + '</b> – ' + mm(c.f) + ' × ' + mm(c.u) + ' mm\n' + esc(c.locatie) + (c.opmerking ? ' · ' + esc(c.opmerking) : '') + (c.open && c.open.length ? '\n⚠️ Nog open: ' + esc(c.open.join('; ')) : '') + (c.verhaal ? '\n📝 ' + esc(c.verhaal.split('\n')[0]) + '…' : '') + (c.fotos && c.fotos.length ? '\n📷 ' + c.fotos.length + ' foto\'s' : '') + '</div><div style="text-align:right"><b>' + eur(c.verkoopSys * c.aantal) + '</b><br><button class="btn s" onclick="bewerk(\'' + c.id + '\')">Bewerk</button> <button class="btn s" onclick="kopieer(\'' + c.id + '\')">Kopie</button> <button class="btn r" onclick="verwijder(\'' + c.id + '\')">✕</button>' + (c.fotos && c.fotos.length ? '<br><button class="btn s g" style="margin-top:4px" onclick="deelFotos(\'' + c.id + '\')">Foto\'s delen</button>' : '') + '</div></div>').join('') : '<i>Nog niets toegevoegd.</i>';
+  const rij = (l, x, sub) => '<div class="row"' + (sub ? ' style="font-size:13px;color:#555;padding:2px 0 2px 18px"' : '') + '><span>' + esc(l) + '</span><span>' + eur(x) + '</span></div>';
+  let h = '';
+  cart.forEach((c, i) => {
+    h += '<div class="row" style="font-weight:bold;margin-top:6px"><span>Markies ' + (i + 1) + ': ' + c.aantal + 'x ' + esc(titelVan(c)) + ' (' + mm(c.f) + '×' + mm(c.u) + ' mm)</span><span>' + eur(c.verkoopSys * c.aantal) + '</span></div>';
+    c.delen.forEach(d => { h += rij((c.aantal > 1 ? c.aantal + 'x ' : '') + d[0], r2(d[1] * BTWF) * c.aantal, true); });
+    if (c.waarden.mn_motor !== undefined && c.model !== 'bekleden') { const s = MN_MOTOREN[Number(c.waarden.mn_motor) || 0]; if (s[2] === 'solar4' || s[2] === 'solar55') h += '<div class="row" style="font-size:13px;color:#555;padding:2px 0 2px 18px"><span>Solar: zonnepaneel in de bovenkap, positie ' + esc(String(c.waarden.solar_pos || 'Nog te bepalen').toLowerCase()) + '</span><span></span></div>'; }
+  });
+  if (T.montage > 0) h += rij('Montage', T.montage);
+  if (T.kBedrag > 0) h += rij('Korting op materiaal (' + T.kp + '%)', -T.kBedrag);
+  h += '<div class="row tot"><span>TOTAAL (incl. 21% btw)</span><span>' + eur(T.totaal) + '</span></div>';
+  $('overzicht').innerHTML = cart.length ? h : '';
+  bewaar();
+}
+
+// ====================== TEKSTEN: WERKBON & MONEYBIRD ======================
+const ex = incl => r2(incl / BTWF);
+function klantBlok() { return ['Naam: ' + val('klant_naam'), 'Adres: ' + [val('str'), val('hn')].filter(Boolean).join(' ') + ', ' + [val('pc'), val('plaats')].filter(Boolean).join(' '), 'Telefoon: ' + (val('telefoon') || '-'), 'E-mail: ' + (val('email') || '-')].join('\n'); }
+function bouwWerkbon() {
+  const T = totalen(); const dat = new Date().toLocaleDateString('nl-NL');
+  let t = '=== INTERNE WERKBON MARKIEZEN (ZONDER PRIJZEN) ===\nReferentie: ' + offerteRef + '   Datum: ' + dat + '\n' + klantBlok() + '\n\n';
+  t += '==================================================\nDEEL 1 — BESTELLING BIJ MARKIEZEN NEDERLAND (vink af wat besteld is)\n==================================================\n';
+  cart.forEach((c, i) => {
+    t += '\n[SYSTEEM ' + (i + 1) + ']  ' + c.aantal + 'x — ' + c.locatie + '\n';
+    c.bestel.forEach(r => { t += '  [ ] ' + (r[0] + ':').padEnd(24) + r[1] + '\n'; });
+    if (c.opmerking) t += '  [ ] ' + 'Opmerking:'.padEnd(24) + c.opmerking.replace(/[\r\n]+/g, ' ') + '\n';
+    const op = c.open || []; if (op.length) t += '  OPEN PUNTEN: ' + op.join('; ') + '\n';
+  });
+  t += '\nCONTROLE VOOR BESTELLEN: [ ] maten  [ ] kleuren  [ ] doek  [ ] bediening/motorzijde  [ ] kappen  [ ] opties  [ ] aantal\n\n';
+  t += '==================================================\nDEEL 2 — INMETING & MONTAGE-INFORMATIE\n==================================================\n';
+  cart.forEach((c, i) => { t += '\n[SYSTEEM ' + (i + 1) + '] ' + c.aantal + 'x ' + titelVan(c) + '\nLocatie: ' + c.locatie + '\nMaat: ' + mm(c.f) + ' × ' + mm(c.u) + ' mm (framebreedte × uitval)\nMontage: ' + (c.montage ? 'JA' : 'NEE (alleen leveren)') + '\n' + (c.inmeting || []).map(x => x + '\n').join('') + (c.opmerking ? 'Opmerking: ' + c.opmerking + '\n' : '') + (c.fotos && c.fotos.length ? 'Foto\'s: ' + c.fotos.map(f => f.name).join(', ') + '\n' : '') + c.warn.filter(w => w.startsWith('ℹ️')).map(w => w + '\n').join(''); });
+  const sp = cart.map((c, i) => [i, c]).filter(x => x[1].verhaal || x[1].spraak_ruw);
+  if (sp.length) { t += '\n==================================================\nOPMERKINGEN (VERHAAL) EN ORIGINELE INGESPROKEN TEKST\n==================================================\n'; sp.forEach(x => { t += '\n[SYSTEEM ' + (x[0] + 1) + '] ' + x[1].locatie + '\nVERHAAL:\n' + (x[1].verhaal || '-') + '\nORIGINEEL:\n' + (x[1].spraak_ruw || '-') + '\n'; }); }
+  t += '\n==================================================\nPRIJSCONTROLE (prijslijst Markiezen Nederland 2026 = verkoopprijs excl. btw)\n';
+  cart.forEach((c, i) => { t += '[SYSTEEM ' + (i + 1) + '] ' + c.aantal + 'x per stuk excl. btw: ' + eur(c.lijst) + '\n'; if (c.tabelNote) t += '     (' + c.tabelNote + ')\n'; c.delen.forEach(d => { t += '     ' + d[0] + ': ' + eur(d[1]) + '\n'; }); });
+  t += '\nMateriaal excl. btw (na korting): ' + eur(T.materiaalEx) + '\nMontage excl. btw: ' + eur(T.montage / BTWF) + '\nTotaal incl. btw: ' + eur(T.totaal) + '\n';
+  return t;
+}
+function bouwMoneybird() {
+  const T = totalen(); const dat = new Date(), v14 = new Date(Date.now() + 14 * 864e5), d = x => x.toLocaleDateString('nl-NL');
+  let t = '=== OFFERTE-INVOER VOOR MONEYBIRD ===\nReferentie: ' + offerteRef + '\n\n--- CONTACT ---\n' + klantBlok().replace('Naam: ', 'Naam:        ').replace('Adres: ', 'Adres:       ') + '\nOffertedatum: ' + d(dat) + '   Vervaldatum (14 dagen): ' + d(v14) + '\n';
+  t += '\n--- REGELS: MARKIEZEN (bedrag per stuk, excl. btw, incl. alle opties) ---\n';
+  let sysEx = 0;
+  cart.forEach((c, i) => {
+    t += '\n[REGEL ' + (i + 1) + ']   Aantal: ' + c.aantal + '   Bedrag per stuk excl. btw: ' + eur(ex(c.verkoopSys)) + '\n' + titelVan(c) + '\nAfmeting: ' + mm(c.f) + ' × ' + mm(c.u) + ' mm (framebreedte × uitval)\n';
+    c.bestel.forEach(r => { if (!/^(Model|Framebreedte|Framemaat|Latten)/.test(r[0])) t += '- ' + r[0] + ': ' + r[1] + '\n'; });
+    c.delen.forEach(dl => { t += '    · ' + dl[0] + ': ' + eur(dl[1]) + '\n'; });
+    t += 'Locatie: ' + c.locatie + '\n'; sysEx += ex(c.verkoopSys) * c.aantal;
+    if ((c.open || []).length) t += 'Nog te bepalen: ' + c.open.join('; ') + '\n';
+  });
+  const mAantal = cart.filter(c => c.montage).reduce((a, c) => a + c.aantal, 0);
+  if (T.montage > 0) t += '\nMontage:  ' + mAantal + ' markies/markiezen   (app: ' + eur(ex(T.montage)) + ' excl. btw in totaal)\n';
+  const rij = (l, x) => (l + ':').padEnd(34) + eur(x) + '\n';
+  t += '\n--- CONTROLE (bedragen excl. btw, om te vergelijken met Moneybird) ---\n' + rij('Markiezen incl. opties', sysEx);
+  if (T.montage > 0) t += rij('Montage', ex(T.montage));
+  if (T.kBedrag > 0) t += rij('Korting (invullen in Moneybird)', -ex(T.kBedrag));
+  const totC = Math.round(T.totaal * 100), exC = Math.round(totC * 100 / 121);
+  t += '-'.repeat(46) + '\n' + 'Subtotaal excl. btw:'.padEnd(34) + eur(exC / 100) + '\n' + '21% btw:'.padEnd(34) + eur((totC - exC) / 100) + '\n' + 'TOTAAL incl. btw:'.padEnd(34) + eur(totC / 100) + '\n';
+  return t;
+}
+
+// ====================== VERZENDEN ======================
+function verzend() {
+  const msg = $('sendmsg'), T = totalen();
+  if (!cart.length) return alert('Voeg eerst minimaal één regel toe.');
+  if (!val('klant_naam').trim()) return alert('Vul de naam van de klant in.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('email'))) return alert('Vul een geldig e-mailadres in.');
+  if (num('korting') > KORTING_MAX) return alert('Maximale korting is ' + KORTING_MAX + '%.');
+  const op = cart.flatMap((c, i) => (c.open || []).map(x => 'Markies ' + (i + 1) + ': ' + x));
+  if (op.length && !confirm('Nog open:\n' + op.join('\n') + '\n\nToch verzenden? Dit komt als OPEN PUNTEN op de werkbon.')) return;
+  const nul = cart.filter(c => c.montage && !(c.mprijsEx > 0)); if (nul.length && !confirm('Bij ' + nul.length + ' regel(s) staat montage op "Ja" zonder montageprijs. Toch verzenden?')) return;
+  const btn = $('btnSend'); btn.disabled = true; msg.textContent = 'Bezig met verzenden…';
+  const veilig = val('klant_naam').replace(/[^\w\s\-.]/g, '').slice(0, 60);
+  fetch(FORMSPREE, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ email: val('email'), _subject: 'Markiezen Offerte ' + offerteRef + ': ' + veilig, OFFERTE_REF: offerteRef, INTERNE_WERKBON: bouwWerkbon(), BESTEL_BON: bouwMoneybird() }) })
+    .then(r => { if (!r.ok) throw new Error('Formspree status ' + r.status); msg.textContent = '✅ Verzonden. Referentie ' + offerteRef; cart = []; render(); wis(); offerteRef = 'OFF-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(16).slice(2, 10).toUpperCase(); })
+    .catch(e => { msg.textContent = '❌ Verzenden mislukt: ' + e.message; })
+    .finally(() => { btn.disabled = false; });
+}
+
+// ====================== ADRES (PDOK) ======================
+let adresTimer = null;
+function zoekAdres() { clearTimeout(adresTimer); adresTimer = setTimeout(async () => {
+  const pc = val('pc').replace(/\s/g, '').toUpperCase(), hn = val('hn').trim(); if (!/^\d{4}[A-Z]{2}$/.test(pc) || !hn) return;
+  const q = encodeURIComponent(pc + ' ' + hn), msg = $('adres_msg'); let gevonden = null;
+  for (const ep of ['free', 'suggest']) { try { const r = await fetch('https://api.pdok.nl/bzk/locatieserver/search/v3_1/' + ep + '?fq=type:adres&rows=1&q=' + q); if (!r.ok) continue; const j = await r.json(); const doc = (j.response && j.response.docs || [])[0]; if (doc) { gevonden = doc; break; } } catch (e) {} }
+  if (gevonden) { $('str').value = gevonden.straatnaam || $('str').value; $('plaats').value = gevonden.woonplaatsnaam || $('plaats').value; msg.innerHTML = ''; }
+  else msg.innerHTML = '<div class="warn">Adres niet automatisch gevonden (geen verbinding of onbekend adres): vul straat en plaats zelf in.</div>';
+  bewaar(); }, 500); }
+
+// ====================== FOTO'S ======================
+function fotoSchoon(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'x'; }
+function fotoToevoegen(inp) { [...inp.files].forEach(f => { const img = new Image(), url = URL.createObjectURL(f); img.onload = () => { const s = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); const nr = fotoBuffer.length + 1; fotoBuffer.push({ name: fotoSchoon(val('klant_naam')) + '_' + fotoSchoon(val('locatie')) + '_' + nr + '.jpg', data: cv.toDataURL('image/jpeg', 0.8) }); thumbsTonen(); bewaar(); }; img.src = url; }); inp.value = ''; }
+function thumbsTonen() { $('thumbs').innerHTML = fotoBuffer.map(f => '<img src="' + f.data + '" title="' + esc(f.name) + '">').join(''); }
+async function deelFotos(id) {
+  const c = cart.find(x => x.id === id); if (!c || !c.fotos.length) return;
+  const files = await Promise.all(c.fotos.map(async f => new File([await (await fetch(f.data)).blob()], f.name, { type: 'image/jpeg' })));
+  const tekst = val('klant_naam') + ' – ' + c.locatie;
+  if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, text: tekst }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); });
+  window.open('https://wa.me/?text=' + encodeURIComponent(tekst), '_blank');
+}
+
+// ====================== SPRAAK ======================
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, actief = false;
+const spStatus = t => { $('sp_status').textContent = t; };
+function spraakToggle() {
+  if (!SR) { spStatus('Spraakherkenning werkt niet in deze browser. Gebruik de microfoon op het toetsenbord in het tekstvak, of Chrome/Safari.'); return; }
+  if (actief) { actief = false; try { rec.stop(); } catch (e) {} $('sp_knop').textContent = '🎤 Opnemen'; spStatus('Opname gestopt.'); return; }
+  rec = new SR(); rec.lang = 'nl-NL'; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => { let fin = '', tus = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t + ' '; else tus += t; } if (fin) { const r = $('sp_ruw'); r.value = (r.value + ' ' + fin).replace(/\s+/g, ' ').trim(); } spStatus(tus ? '… ' + tus : 'Luisteren…'); };
+  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { actief = false; $('sp_knop').textContent = '🎤 Opnemen'; spStatus('Geen toestemming voor de microfoon.'); } };
+  rec.onend = () => { if (actief) { try { rec.start(); } catch (e) {} } };
+  actief = true; $('sp_knop').textContent = '⏹️ Stop'; spStatus('Luisteren…'); try { rec.start(); } catch (e) {}
+}
+const FILLER = /\b(dus|eh+m?|uh+m?|uhm|ehm|hm+|zeg maar|eigenlijk|ofzo|of zo|enzovoort|enzovoorts|weet je|snap je|nou ja|nou|ja ja|ja)\b[,]?/gi;
+const CATS = [
+  ['Let op', /\b(let op|pas op|belangrijk|niet vergeten|vergeet niet|probleem|moeilijk|lastig|risico|waarschuw|opletten)\b/i],
+  ['Maten', /\b\d+([.,]\d+)?\s*(mm|cm|m|meter|millimeter|centimeter)\b|\b(breed|breedte|hoog|hoogte|diep|diepte|maat|uitval)\b/i],
+  ['Kleur en uitvoering', /\b(ral|kleur|wit|zwart|antraciet|grijs|crème|creme|bruin|groen|doek|dessin|motor|zender|solar|kap|volant|koord|hout|aluminium)\b/i],
+  ['Montage en ondergrond', /\b(montage|monteren|muur|steen|kozijn|beton|spouw|gevel|stucwerk|ondergrond|boren|schroef|steiger|ladder|stroom|stroompunt|regenpijp|dakgoot)\b/i],
+  ['Afspraak en klant', /\b(klant|afspraak|bellen|terugbellen|offerte|levering|leveren|datum|week|dinsdag|maandag|woensdag|donderdag|vrijdag|zaterdag|korting|betalen)\b/i],
+  ['Locatie', /\b(raam|ramen|deur|terras|woonkamer|keuken|voorkant|achterkant|zijkant|verdieping|serre|balkon|links|rechts)\b/i]
+];
+function maakVerhaalUit(ruw) {
+  let t = ' ' + String(ruw || '').replace(/\s+/g, ' ') + ' ';
+  t = t.replace(/\bmillimeters?\b/gi, 'mm').replace(/\bcentimeters?\b/gi, 'cm').replace(/\bprocent\b/gi, '%').replace(FILLER, ' ');
+  t = t.replace(/\b(en dan|en daarna|daarna|vervolgens|verder|ook nog|dan nog)\b/gi, '.').replace(/\s+/g, ' ');
+  const zinnen = t.split(/[.!?;]+/).map(z => z.replace(/^[\s,–-]+|[\s,–-]+$/g, '').trim()).filter(z => z.length > 2);
+  const gezien = new Set(), groepen = {}, volg = ['Locatie', 'Maten', 'Kleur en uitvoering', 'Montage en ondergrond', 'Let op', 'Afspraak en klant', 'Overig'];
+  zinnen.forEach(z => { const z2 = z.charAt(0).toUpperCase() + z.slice(1) + '.', k = z2.toLowerCase(); if (gezien.has(k)) return; gezien.add(k); let cat = 'Overig'; for (const c of CATS) { if (c[1].test(z)) { cat = c[0]; break; } } (groepen[cat] = groepen[cat] || []).push(z2); });
+  const uit = []; volg.forEach(c => { if (groepen[c]) { uit.push(c + ':'); groepen[c].forEach(z => uit.push('- ' + z)); } }); return uit.join('\n');
+}
+function spraakMaakVerhaal() {
+  const r = $('sp_ruw').value.trim(); if (!r) { spStatus('Er is nog geen tekst om samen te vatten.'); return; } if (actief) spraakToggle();
+  const v = $('sp_verhaal'); if (v.value.trim() && !confirm('Het verhaal wordt opnieuw opgebouwd uit de originele tekst. Je eigen aanpassingen gaan verloren. Doorgaan?')) return;
+  v.value = maakVerhaalUit(r); spStatus('Verhaal gemaakt. Controleer en pas aan waar nodig; de originele tekst blijft bewaard.');
+}
+function spraakWis() { if (actief) spraakToggle(); if (($('sp_ruw').value || $('sp_verhaal').value) && !confirm('Opmerkingen en originele tekst wissen?')) return; $('sp_ruw').value = ''; $('sp_verhaal').value = ''; spStatus(''); }
+function archiefBewaar(ruw) { try { const a = JSON.parse(localStorage.getItem('spraak_archief_mn') || '[]'); a.push({ t: Date.now(), klant: val('klant_naam'), ruw }); localStorage.setItem('spraak_archief_mn', JSON.stringify(a.slice(-60))); } catch (e) {} }
+
+// ====================== AUTOSAVE (IndexedDB) ======================
+function db() { return new Promise((res, rej) => { const q = indexedDB.open('markiezen_sessie', 1); q.onupgradeneeded = () => q.result.createObjectStore('state'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+let saveTimer = null;
+function bewaar() { if (!$('herstel').classList.contains('hide')) return; clearTimeout(saveTimer); saveTimer = setTimeout(async () => { try { const d = await db(); const klant = {}; ['klant_naam', 'email', 'telefoon', 'pc', 'hn', 'str', 'plaats', 'korting'].forEach(k => klant[k] = val(k)); const leeg = !cart.length && !klant.klant_naam && !fotoBuffer.length; const tx = d.transaction('state', 'readwrite'); if (leeg) tx.objectStore('state').delete('sessie'); else tx.objectStore('state').put({ cart, klant, fotoBuffer, offerteRef, tijd: Date.now() }, 'sessie'); } catch (e) {} }, 600); }
+async function wis() { clearTimeout(saveTimer); try { const d = await db(); d.transaction('state', 'readwrite').objectStore('state').delete('sessie'); } catch (e) {} }
+async function herstel(ja) {
+  const d = await db(); const q = d.transaction('state').objectStore('state').get('sessie');
+  q.onsuccess = () => { const s = q.result; $('herstel').classList.add('hide'); if (!ja) { wis(); return; } if (!s) return; cart = s.cart || []; fotoBuffer = s.fotoBuffer || []; offerteRef = s.offerteRef || offerteRef; Object.keys(s.klant || {}).forEach(k => { if ($(k)) $(k).value = s.klant[k]; }); thumbsTonen(); render(); };
+}
+(async () => { try { const d = await db(); const q = d.transaction('state').objectStore('state').get('sessie'); q.onsuccess = () => { if (q.result && (q.result.cart && q.result.cart.length || q.result.klant && q.result.klant.klant_naam)) $('herstel').classList.remove('hide'); }; } catch (e) {} })();
+
+init(); refresh(); render();
+</script>
+</body>
+</html>
